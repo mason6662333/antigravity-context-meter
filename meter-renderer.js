@@ -21187,6 +21187,7 @@ const PANEL_I18N = {
   'reqLog.syncPricingDoneRepriced': { 'zh-CN': '已同步 {count} 个模型 · 补算 {repriced} 条', 'zh-TW': '已同步 {count} 個模型 · 補算 {repriced} 筆', en: 'Synced {count} models · {repriced} repriced' },
   'reqLog.syncPricingFailed': { 'zh-CN': '同步失败：{error}', 'zh-TW': '同步失敗：{error}', en: 'Sync failed: {error}' },
   'composer.speedTurns': { 'zh-CN': '{turns} 轮 {steps} 步 · {speed}', 'zh-TW': '{turns} 輪 {steps} 步 · {speed}', en: '{turns} turns {steps} steps · {speed}' },
+  'composer.speedAvg': { 'zh-CN': '均 {val} tok/s', 'zh-TW': '均 {val} tok/s', en: 'avg {val} tok/s' },
   'composer.tokenCache': { 'zh-CN': '{tokens} · 缓存 {hit}', 'zh-TW': '{tokens} · 快取 {hit}', en: '{tokens} · Cache {hit}' },
   'composer.tokenCacheTitle': { 'zh-CN': '会话累计 {tokens} · 会话缓存命中率 {hit}（点击直达实时请求）', 'zh-TW': '會話累計 {tokens} · 會話快取命中率 {hit}（點擊直達即時請求）', en: 'Session total {tokens} · Session Cache Hit Rate {hit} (click for live requests)' },
   'turnFooter.scopeReq': { 'zh-CN': '本次请求', 'zh-TW': '本次請求', en: 'Req' },
@@ -21212,9 +21213,9 @@ const PANEL_I18N = {
   'composer.card.contextHint': { 'zh-CN': '点击查看当前会话', 'zh-TW': '點擊查看目前工作階段', en: 'Click to view current session' },
   'composer.card.quotaHint': { 'zh-CN': '点击查看模型额度', 'zh-TW': '點擊查看模型額度', en: 'Click to view model quota' },
   'composer.card.emptySessionHint': { 'zh-CN': '暂无会话数据 · 点击查看实时请求', 'zh-TW': '暫無工作階段資料 · 點擊查看即時請求', en: 'No session data yet · Click to view requests' },
-  'composer.card.speedOutput': { 'zh-CN': '输出速度', 'zh-TW': '輸出速度', en: 'Output speed' },
+  'composer.card.speedOutput': { 'zh-CN': '会话均速', 'zh-TW': '工作階段均速', en: 'Session avg' },
   'composer.card.speedTtft': { 'zh-CN': '首字延迟', 'zh-TW': '首字延遲', en: 'Time to first token' },
-  'composer.card.speedDuration': { 'zh-CN': '本轮耗时', 'zh-TW': '本輪耗時', en: 'Turn duration' },
+  'composer.card.speedDuration': { 'zh-CN': '最近耗时', 'zh-TW': '最近耗時', en: 'Latest duration' },
   'composer.card.quotaPoolMain': { 'zh-CN': '主模型池', 'zh-TW': '主模型池', en: 'Main pool' },
   'composer.card.quotaPoolOthers': { 'zh-CN': '其余模型池', 'zh-TW': '其餘模型池', en: 'Other pools' },
   'composer.card.quotaNormal': { 'zh-CN': '状态正常', 'zh-TW': '狀態正常', en: 'Status normal' },
@@ -21752,9 +21753,12 @@ const PANEL_I18N = {
   'badge.tokensTitle': { 'zh-CN': 'Token 用量一览（点击展开详情）', 'zh-TW': 'Token 用量總覽（點擊展開詳細資訊）', en: 'Token Usage Overview (click to open)' },
   'badge.speedCalc': { 'zh-CN': '计算中…', 'zh-TW': '計算中…', en: 'Calculating…' },
   'badge.speedHoverIdle': { 'zh-CN': ' · 待生成', 'zh-TW': ' · 待生成', en: ' · Idle' },
-  'badge.speedTitleIdle': { 'zh-CN': '当前会话平均生成速度与耗时 (tok/s)', 'zh-TW': '目前工作階段平均生成速度與耗時 (tok/s)', en: 'Session average speed & latency (tok/s)' },
+  'badge.speedTitleIdle': { 'zh-CN': '最近有效请求的纯流式输出速度 (tok/s)', 'zh-TW': '最近有效請求的純流式輸出速度 (tok/s)', en: 'Latest valid request streaming speed (tok/s)' },
   'badge.speedTitleWait': { 'zh-CN': '正在等待模型返回或计算生成指标…', 'zh-TW': '正在等待模型回傳或計算生成指標…', en: 'Waiting for model response or metrics…' },
   'badge.speedTitleDetail': { 'zh-CN': '当前会话平均生成速度：{avgTps} tok/s（共 {count} 轮，累计 {totalOut} tokens / {totalDur}s）{latestPart}', 'zh-TW': '目前工作階段平均生成速度：{avgTps} tok/s（共 {count} 輪，累計 {totalOut} tokens / {totalDur}s）{latestPart}', en: 'Session average speed: {avgTps} tok/s ({count} turns, {totalOut} tokens / {totalDur}s){latestPart}' },
+  'badge.speedLatestTitleDetail': { 'zh-CN': '最近有效请求流式速度：{streamTps} tok/s{overallPart}\n耗时：{duration}s（首字 {ttft}s + 流式 {streamSec}s）· 产出 {output} tokens{sessionAvgPart}', 'zh-TW': '最近有效請求流式速度：{streamTps} tok/s{overallPart}\n耗時：{duration}s（首字 {ttft}s + 流式 {streamSec}s）· 產出 {output} tokens{sessionAvgPart}', en: 'Latest valid streaming speed: {streamTps} tok/s{overallPart}\nDuration: {duration}s (TTFT {ttft}s + stream {streamSec}s) · {output} tokens{sessionAvgPart}' },
+  'badge.speedOverallPart': { 'zh-CN': '（含首字 {tps} tok/s）', 'zh-TW': '（含首字 {tps} tok/s）', en: ' ({tps} tok/s overall)' },
+  'badge.speedSessionAvgPart': { 'zh-CN': '\n整场会话均速：{avgTps} tok/s（共 {count} 次有效调用，累计 {totalOut} tokens / 流式 {totalStreamDur}s）', 'zh-TW': '\n整場工作階段均速：{avgTps} tok/s（共 {count} 次有效呼叫，累計 {totalOut} tokens / 流式 {totalStreamDur}s）', en: '\nSession avg: {avgTps} tok/s ({count} calls, {totalOut} tokens / {totalStreamDur}s stream)' },
   'badge.speedLatestPart': { 'zh-CN': '\n最新一轮输出速度：{tps} tok/s{streaming}\n总耗时：{duration}s (首字 {ttft}s + 流式 {streamSec}s)\n本次产出：{output} tokens', 'zh-TW': '\n最新一輪輸出速度：{tps} tok/s{streaming}\n總耗時：{duration}s (首字 {ttft}s + 流式 {streamSec}s)\n本次產出：{output} tokens', en: '\nLatest turn speed: {tps} tok/s{streaming}\nTotal: {duration}s (TTFT {ttft}s + streaming {streamSec}s)\nOutput: {output} tokens' },
   'badge.speedStreamingPart': { 'zh-CN': ' (流式 {tps} tok/s)', 'zh-TW': ' (流式 {tps} tok/s)', en: ' (streaming {tps} tok/s)' },
   'badge.corpus.range': { 'zh-CN': '会话{range}{inc}', 'zh-TW': '工作階段{range}{inc}', en: 'Chat {range}{inc}' },
@@ -30578,8 +30582,9 @@ function formatPeriodCalendarLabel(currentPeriod) {
     }
     if (panelKey === 'speed') {
       const ev = state.lastSpeedEval;
+      const latestSp = typeof resolveLatestValidStreamSpeed === 'function' ? resolveLatestValidStreamSpeed(ev) : null;
       const avgSp = typeof getSessionAverageSpeed === 'function' ? getSessionAverageSpeed(ev) : null;
-      const sp = avgSp?.avgTps ?? ev?.streamSpeed ?? ev?.overallTps ?? state.latest?.speed?.streamingTps ?? state.latest?.speed?.tps ?? null;
+      const sp = latestSp?.tps ?? ev?.streamSpeed ?? avgSp?.avgTps ?? state.latest?.speed?.streamingTps ?? ev?.overallTps ?? state.latest?.speed?.tps ?? null;
       let text = '--/s';
       let pct = 0;
       if (sp != null && Number.isFinite(Number(sp)) && Number(sp) > 0) {
@@ -35478,16 +35483,25 @@ function closeAllDropdowns(exceptWrap = null) {
       stepsFromScan > 0 || maxCallStep > 0 || callsCount > 0 || state.sessionStats?.stepCount != null
     );
 
-    const speedCandidate = state.lastSpeedEval?.tps
-      ?? state.lastSpeedEval?.streamingTps
-      ?? state.liveSpeed?.tps
-      ?? state.latest?.speed?.tps
+    const avgSpForCsb = typeof getSessionAverageSpeed === 'function'
+      ? getSessionAverageSpeed(state.lastSpeedEval || null)
+      : null;
+    const avgTpsRaw = avgSpForCsb?.avgStreamTps ?? avgSpForCsb?.avgTps ?? null;
+    const hasAvgSpeedVal = avgTpsRaw !== null && avgTpsRaw !== undefined && Number.isFinite(Number(avgTpsRaw)) && Number(avgTpsRaw) > 0;
+    const fallbackLatestSp = !hasAvgSpeedVal && typeof resolveLatestValidStreamSpeed === 'function'
+      ? resolveLatestValidStreamSpeed(state.lastSpeedEval || null)
+      : null;
+    const fallbackSingleTps = fallbackLatestSp?.tps
+      ?? state.latest?.speed?.streamingTps
+      ?? state.speedOverrideForTest?.streamSpeed
       ?? state.speedOverrideForTest?.tps
       ?? null;
-    const hasSpeedVal = speedCandidate !== null && speedCandidate !== undefined && Number.isFinite(Number(speedCandidate)) && Number(speedCandidate) >= 0;
-    const speedStr = hasSpeedVal
-      ? `${Number(speedCandidate).toFixed(0)} tok/s`
-      : (state.livePendingRequest ? t('composer.speedWaiting') : '—');
+    const hasFallbackSingle = fallbackSingleTps !== null && fallbackSingleTps !== undefined && Number.isFinite(Number(fallbackSingleTps)) && Number(fallbackSingleTps) > 0;
+    const speedStr = hasAvgSpeedVal
+      ? t('composer.speedAvg', { val: Math.round(Number(avgTpsRaw)) })
+      : (hasFallbackSingle
+        ? `${Math.round(Number(fallbackSingleTps))} tok/s`
+        : (state.livePendingRequest ? t('composer.speedWaiting') : '—'));
     if (speedTextEl) {
       if (state.loading && turnsCount === 0 && stepsCount === 0) {
         speedTextEl.textContent = t('badge.reading');
@@ -35918,8 +35932,11 @@ function closeAllDropdowns(exceptWrap = null) {
         const scopeLabel = isTurnAggregate ? t('turnFooter.scopeTurn') : t('turnFooter.scopeReq');
         const hitStr = rawHitPct !== null ? `${rawHitPct}%` : '—';
         const mName = lastCall.attributedModelLabel || lastCall.modelLabel || lastCall.model || '';
-        const tpsNum = lastCall.streamingTps ?? lastCall.tps;
-        const tpsStr = (tpsNum != null && Number.isFinite(Number(tpsNum)) && Number(tpsNum) > 0) ? `${Number(tpsNum).toFixed(0)} tok/s` : '';
+        const turnSpeed = typeof computeTurnWeightedStreamSpeed === 'function'
+          ? computeTurnWeightedStreamSpeed(turnCalls)
+          : null;
+        const tpsNum = turnSpeed?.tps ?? lastCall.streamingTps ?? lastCall.tps;
+        const tpsStr = (tpsNum != null && Number.isFinite(Number(tpsNum)) && Number(tpsNum) > 0) ? `${Math.round(Number(tpsNum))} tok/s` : '';
         const inCompact = hasCalcUsage ? `In ${formatReqCompactTokens(cs.totalInput)}` : 'In —';
         const outCompact = hasCalcUsage ? `Out ${formatReqCompactTokens(cs.output)}` : 'Out —';
         const cacheCompact = `${t('turnFooter.cache')} ${hitStr}`;
@@ -35965,7 +35982,7 @@ function closeAllDropdowns(exceptWrap = null) {
           `${scopeLabel}${isTurnAggregate ? ` (${turnCalls.length} 次请求)` : ''} · 模型: ${mName || '未知'}`,
           `请求 ID: ${safeCallId} · 时间: ${reqTimeStr}`,
           `未缓存输入: ${cs.uncachedInput.toLocaleString()} · 缓存读取: ${cs.cacheRead.toLocaleString()} · 总输入: ${cs.totalInput.toLocaleString()} (命中 ${hitStr})`,
-          `输出: ${cs.output.toLocaleString()}${tpsStr ? ` · 速度: ${tpsStr}` : ''}`
+          `输出: ${cs.output.toLocaleString()}${tpsStr ? ` · ${isTurnAggregate ? '本轮加权流式均速' : '流式速度'}: ${tpsStr}` : ''}`
         ];
         const nextTitle = titleLines.join('\n');
         if (badge.title !== nextTitle) badge.title = nextTitle;
@@ -36662,18 +36679,45 @@ function closeAllDropdowns(exceptWrap = null) {
       const speedValEl = el('csb-card-speed-val');
       const speedTtftEl = el('csb-card-speed-ttft');
       const speedDurationEl = el('csb-card-speed-duration');
-      const speedCandidate = state.lastSpeedEval?.tps
-        ?? state.lastSpeedEval?.streamingTps
-        ?? state.liveSpeed?.tps
-        ?? state.latest?.speed?.tps
-        ?? state.speedOverrideForTest?.tps
-        ?? null;
-      const hasSpeedVal = speedCandidate !== null && speedCandidate !== undefined && Number.isFinite(Number(speedCandidate)) && Number(speedCandidate) >= 0;
-      if (speedValEl) speedValEl.textContent = hasSpeedVal ? `${Number(speedCandidate).toFixed(0)} tok/s` : '—';
-      const ttftCandidate = state.lastSpeedEval?.ttftSec ?? state.liveSpeed?.ttftSec ?? state.latest?.speed?.ttftSec ?? null;
-      if (speedTtftEl) speedTtftEl.textContent = (ttftCandidate != null && Number.isFinite(Number(ttftCandidate))) ? `${Number(ttftCandidate).toFixed(2)}s` : '—';
-      const durationCandidate = state.lastSpeedEval?.durationSec ?? state.liveSpeed?.durationSec ?? state.latest?.speed?.durationSec ?? null;
-      if (speedDurationEl) speedDurationEl.textContent = (durationCandidate != null && Number.isFinite(Number(durationCandidate))) ? `${Number(durationCandidate).toFixed(1)}s` : '—';
+      const avgSpCard = typeof getSessionAverageSpeed === 'function'
+        ? getSessionAverageSpeed(state.lastSpeedEval || null)
+        : null;
+      const avgCardTps = avgSpCard?.avgStreamTps ?? avgSpCard?.avgTps ?? null;
+      const hasAvgCardVal = avgCardTps !== null && avgCardTps !== undefined && Number.isFinite(Number(avgCardTps)) && Number(avgCardTps) > 0;
+      const latestCardSp = !hasAvgCardVal && typeof resolveLatestValidStreamSpeed === 'function'
+        ? resolveLatestValidStreamSpeed(state.lastSpeedEval || null)
+        : null;
+      const fallbackCardTps = latestCardSp?.tps ?? state.latest?.speed?.streamingTps ?? state.speedOverrideForTest?.streamSpeed ?? state.speedOverrideForTest?.tps ?? null;
+      if (speedValEl) {
+        if (hasAvgCardVal) {
+          speedValEl.textContent = t('composer.speedAvg', { val: Math.round(Number(avgCardTps)) });
+        } else if (fallbackCardTps != null && Number.isFinite(Number(fallbackCardTps)) && Number(fallbackCardTps) > 0) {
+          speedValEl.textContent = `${Math.round(Number(fallbackCardTps))} tok/s`;
+        } else {
+          speedValEl.textContent = '—';
+        }
+      }
+      const latestRecCard = typeof resolveLatestSessionCallRecord === 'function' ? resolveLatestSessionCallRecord() : null;
+      const ttftCandidate = state.latest?.speed?.ttft ?? latestRecCard?.ttftSec ?? null;
+      if (speedTtftEl) {
+        if (ttftCandidate != null && Number.isFinite(Number(ttftCandidate))) {
+          speedTtftEl.textContent = `${Number(ttftCandidate).toFixed(2)}s`;
+        } else if (state.lastSpeedEval?.ttftFormatted && state.lastSpeedEval.ttftFormatted !== '—') {
+          speedTtftEl.textContent = state.lastSpeedEval.ttftFormatted;
+        } else {
+          speedTtftEl.textContent = '—';
+        }
+      }
+      const durationCandidate = state.latest?.speed?.duration ?? latestRecCard?.durationSec ?? null;
+      if (speedDurationEl) {
+        if (durationCandidate != null && Number.isFinite(Number(durationCandidate))) {
+          speedDurationEl.textContent = `${Number(durationCandidate).toFixed(1)}s`;
+        } else if (state.lastSpeedEval?.durationFormatted && state.lastSpeedEval.durationFormatted !== '—') {
+          speedDurationEl.textContent = state.lastSpeedEval.durationFormatted;
+        } else {
+          speedDurationEl.textContent = '—';
+        }
+      }
       positionCsbMiniCard(card, anchor);
       anchor.setAttribute?.('aria-expanded', 'true');
     } else if (type === 'tokens') {
@@ -53843,30 +53887,173 @@ function initCrossSessionInsightsControls() {
     return summarizeSessionSpeed(calls, fb);
   }
 
+  function resolveLatestValidStreamSpeed(evalRes = null) {
+    const MIN_SETTLED_SEC = 0.45;
+    const MIN_SETTLED_TOKENS = 12;
+    const sp = state.latest?.speed || null;
+
+    if (evalRes?.phase === 'streaming' && state.liveSpeed?.isActivelyStreaming) {
+      const ema = Number(state.liveSpeed.emaTps);
+      if (Number.isFinite(ema) && ema > 0) {
+        return { tps: ema, source: 'live', isSampleSparse: false, call: null };
+      }
+    }
+
+    if (!evalRes?.isSampleSparse) {
+      const evStream = Number(evalRes?.streamSpeed);
+      if (Number.isFinite(evStream) && evStream > 0) {
+        return { tps: evStream, source: 'latest', isSampleSparse: false, call: null };
+      }
+      if (sp && !sp.isWarmingStream) {
+        const spStream = Number(sp.streamingTps ?? sp.streamSpeed);
+        if (Number.isFinite(spStream) && spStream > 0) {
+          return { tps: spStream, source: 'latest', isSampleSparse: false, call: null };
+        }
+      }
+    }
+
+    const isMock = Boolean(state.speedOverrideForTest && typeof state.speedOverrideForTest === 'object');
+    if (!isMock) {
+      const calls = collectSessionCallsForSpeed();
+      if (calls.length > 0) {
+        const ranked = calls.map((c, idx) => ({
+          c,
+          idx,
+          ts: Number(c?.timestamp) || (c?.created_at ? Date.parse(c.created_at) : 0) || 0,
+          step: Number(c?.stepIndex ?? c?.step_index ?? -1)
+        }));
+        ranked.sort((a, b) => (b.ts - a.ts) || (b.step - a.step) || (b.idx - a.idx));
+        for (const item of ranked) {
+          const c = item.c;
+          if (!c || c.isEstimated === true || c.isSynthetic === true) continue;
+          if (c.status && c.status !== 'final' && c.status !== 'reported' && c.status !== 'completed') continue;
+          const out = Number(c.outputTokens);
+          if (!Number.isFinite(out) || out <= 0) continue;
+          let sSec = Number(c.streamingSec);
+          const rawStreamTps = Number(c.streamingTps ?? c.streamSpeed);
+          if ((!Number.isFinite(sSec) || sSec < 0.05) && Number.isFinite(rawStreamTps) && rawStreamTps > 0) {
+            sSec = out / rawStreamTps;
+          }
+          const settled = Number.isFinite(sSec) && (sSec >= MIN_SETTLED_SEC || (sSec >= 0.05 && out >= MIN_SETTLED_TOKENS));
+          if (!settled) continue;
+          const sTps = (Number.isFinite(rawStreamTps) && rawStreamTps > 0) ? rawStreamTps : (out / sSec);
+          if (Number.isFinite(sTps) && sTps > 0) {
+            return { tps: sTps, source: 'prev_valid', isSampleSparse: false, call: c };
+          }
+        }
+      }
+    }
+
+    if (evalRes?.isSampleSparse) {
+      return { tps: null, source: 'sparse', isSampleSparse: true, call: null };
+    }
+    const fallback = Number(evalRes?.overallTps ?? sp?.streamingTps ?? sp?.tps);
+    if (Number.isFinite(fallback) && fallback > 0) {
+      return { tps: fallback, source: 'fallback', isSampleSparse: false, call: null };
+    }
+    return { tps: null, source: 'none', isSampleSparse: false, call: null };
+  }
+
+  function computeTurnWeightedStreamSpeed(turnCalls) {
+    const list = Array.isArray(turnCalls) ? turnCalls : [];
+    let streamCount = 0;
+    let totalStreamOut = 0;
+    let totalStreamSec = 0;
+    let durCount = 0;
+    let totalDurOut = 0;
+    let totalDurSec = 0;
+
+    for (const c of list) {
+      if (!c || typeof c !== 'object') continue;
+      if (c.isEstimated === true || c.isSynthetic === true) continue;
+      const out = Number(c.outputTokens);
+      if (!Number.isFinite(out) || out <= 0) continue;
+
+      let sSec = Number(c.streamingSec);
+      const sTps = Number(c.streamingTps ?? c.streamSpeed);
+      if ((!Number.isFinite(sSec) || sSec < 0.05) && Number.isFinite(sTps) && sTps > 0) {
+        sSec = out / sTps;
+      }
+      if (Number.isFinite(sSec) && sSec >= 0.05) {
+        streamCount += 1;
+        totalStreamOut += out;
+        totalStreamSec += sSec;
+      }
+
+      let dSec = Number(c.durationSec ?? c.duration);
+      const oTps = Number(c.tps);
+      if ((!Number.isFinite(dSec) || dSec <= 0) && Number.isFinite(oTps) && oTps > 0) {
+        dSec = out / oTps;
+      }
+      if (Number.isFinite(dSec) && dSec > 0) {
+        durCount += 1;
+        totalDurOut += out;
+        totalDurSec += dSec;
+      }
+    }
+
+    if (streamCount > 0 && totalStreamSec >= 0.05 && totalStreamOut > 0) {
+      return {
+        tps: totalStreamOut / totalStreamSec,
+        isStreaming: true,
+        streamCount,
+        totalStreamOut,
+        totalStreamSec: Number(totalStreamSec.toFixed(2))
+      };
+    }
+    if (durCount > 0 && totalDurSec > 0 && totalDurOut > 0) {
+      return {
+        tps: totalDurOut / totalDurSec,
+        isStreaming: false,
+        streamCount: 0,
+        totalStreamOut: totalDurOut,
+        totalStreamSec: Number(totalDurSec.toFixed(2))
+      };
+    }
+    return null;
+  }
+
   function updateSpeedBadgeHoverTitle(evalRes, avgSp) {
     const speedBadge = el('badge-speed');
     if (!speedBadge) return;
     const sp = state.latest?.speed || null;
-    if (avgSp?.avgTps != null) {
-      const latestStream = evalRes?.streamSpeed ?? sp?.streamingTps ?? null;
-      const latestOverall = evalRes?.overallTps ?? sp?.tps ?? null;
-      const latestPrimary = latestStream ?? latestOverall;
-      const latestPart = latestPrimary != null
-        ? t('badge.speedLatestPart', {
-          tps: latestOverall ?? latestPrimary,
-          streaming: latestStream ? t('badge.speedStreamingPart', { tps: latestStream }) : '',
-          duration: sp?.duration || evalRes?.durationFormatted || '—',
-          ttft: sp?.ttft || evalRes?.ttftFormatted || '—',
-          streamSec: sp?.streamingSec || '—',
-          output: fmt(evalRes?.outputTokens ?? sp?.outputTokens ?? 0)
+    const latestSp = resolveLatestValidStreamSpeed(evalRes);
+    if (latestSp?.tps != null) {
+      const c = latestSp.source === 'prev_valid' ? latestSp.call : null;
+      const streamRounded = Math.round(Number(latestSp.tps));
+      const overallRaw = c ? Number(c.tps) : Number(evalRes?.overallTps ?? sp?.tps);
+      const overallRounded = (Number.isFinite(overallRaw) && overallRaw > 0) ? Math.round(overallRaw) : null;
+      const overallPart = (overallRounded != null && Math.abs(overallRounded - streamRounded) >= 2)
+        ? t('badge.speedOverallPart', { tps: overallRounded })
+        : '';
+      const durVal = c ? (c.durationSec != null ? Number(c.durationSec).toFixed(2) : '—') : (sp?.duration ?? evalRes?.durationFormatted ?? '—');
+      const ttftVal = c ? (c.ttftSec != null ? Number(c.ttftSec).toFixed(2) : '—') : (sp?.ttft ?? evalRes?.ttftFormatted ?? '—');
+      const streamSecVal = c ? (c.streamingSec != null ? Number(c.streamingSec).toFixed(2) : '—') : (sp?.streamingSec ?? '—');
+      const outVal = c ? Number(c.outputTokens || 0) : Number(evalRes?.outputTokens ?? sp?.outputTokens ?? 0);
+      const sessionAvgPart = avgSp?.avgTps != null
+        ? t('badge.speedSessionAvgPart', {
+          avgTps: Math.round(Number(avgSp.avgTps)),
+          count: avgSp.count,
+          totalOut: fmt(avgSp.totalOutputTokens),
+          totalStreamDur: avgSp.totalStreamingSec ?? avgSp.totalDurationSec ?? '—'
         })
         : '';
+      speedBadge.title = t('badge.speedLatestTitleDetail', {
+        streamTps: streamRounded,
+        overallPart,
+        duration: durVal,
+        ttft: ttftVal,
+        streamSec: streamSecVal,
+        output: fmt(outVal),
+        sessionAvgPart
+      });
+    } else if (avgSp?.avgTps != null) {
       speedBadge.title = t('badge.speedTitleDetail', {
-        avgTps: avgSp.avgTps,
+        avgTps: Math.round(Number(avgSp.avgTps)),
         count: avgSp.count,
         totalOut: fmt(avgSp.totalOutputTokens),
-        totalDur: avgSp.totalDurationSec ?? '—',
-        latestPart
+        totalDur: avgSp.totalStreamingSec ?? avgSp.totalDurationSec ?? '—',
+        latestPart: ''
       });
     } else if (evalRes?.phase === 'waiting' || state.requestBusy) {
       speedBadge.title = t('badge.speedTitleWait');
@@ -53932,18 +54119,18 @@ function initCrossSessionInsightsControls() {
       if (waitSvgWrap) waitSvgWrap.hidden = true;
       bSpeed?.setAttribute?.('aria-label', t('badge.speed.aria'));
       if (speedAmount) {
-        if (evalRes.isSampleSparse) {
+        const latestSp = resolveLatestValidStreamSpeed(evalRes);
+        if (latestSp?.tps != null) {
+          const roundedTop = Math.round(Number(latestSp.tps));
+          speedAmount.textContent = isCompact ? `${roundedTop}` : `${roundedTop} tok/s`;
+          if (overflowSpeedVal) overflowSpeedVal.textContent = `${roundedTop} tok/s`;
+        } else if (latestSp?.isSampleSparse) {
           speedAmount.textContent = shortSampleText;
           if (overflowSpeedVal) overflowSpeedVal.textContent = shortSampleText;
         } else if (avgSp?.avgTps != null) {
-          speedAmount.textContent = isCompact ? `${avgSp.avgTps}` : `${avgSp.avgTps} tok/s`;
-          if (overflowSpeedVal) overflowSpeedVal.textContent = `${avgSp.avgTps} tok/s`;
-        } else if (evalRes.streamSpeed != null) {
-          speedAmount.textContent = isCompact ? `${evalRes.streamSpeed}` : `${evalRes.streamSpeed} tok/s`;
-          if (overflowSpeedVal) overflowSpeedVal.textContent = `${evalRes.streamSpeed} tok/s`;
-        } else if (evalRes.overallTps != null) {
-          speedAmount.textContent = isCompact ? `${evalRes.overallTps}` : `${evalRes.overallTps} tok/s`;
-          if (overflowSpeedVal) overflowSpeedVal.textContent = `${evalRes.overallTps} tok/s`;
+          const roundedAvg = Math.round(Number(avgSp.avgTps));
+          speedAmount.textContent = isCompact ? `${roundedAvg}` : `${roundedAvg} tok/s`;
+          if (overflowSpeedVal) overflowSpeedVal.textContent = `${roundedAvg} tok/s`;
         } else {
           speedAmount.textContent = isCompact ? '--' : '-- tok/s';
           if (overflowSpeedVal) overflowSpeedVal.textContent = '-- tok/s';
@@ -54177,9 +54364,11 @@ function initCrossSessionInsightsControls() {
     const overflowSpeedVal = el('overflow-speed-val');
     if (!speedAmount) return;
     const isCompact = state.layoutMode === 'compact';
-    if (sp?.tps != null) {
-      speedAmount.textContent = isCompact ? `${sp.tps}` : `${sp.tps} tok/s`;
-      if (overflowSpeedVal) overflowSpeedVal.textContent = `${sp.tps} tok/s`;
+    const fallbackTopTps = sp?.streamingTps ?? sp?.tps;
+    if (fallbackTopTps != null) {
+      const roundedFallback = Math.round(Number(fallbackTopTps));
+      speedAmount.textContent = isCompact ? `${roundedFallback}` : `${roundedFallback} tok/s`;
+      if (overflowSpeedVal) overflowSpeedVal.textContent = `${roundedFallback} tok/s`;
     } else if (state.requestBusy) {
       const calcText = t('badge.speedCalc');
       speedAmount.textContent = isCompact ? '…' : calcText;
@@ -62264,7 +62453,7 @@ function initCrossSessionInsightsControls() {
   }
 
   globalThis.__AGContextMeter = {
-    buildId: '2303c0bdd268067f',
+    buildId: 'b312a0e521f55c1f',
     version: METER_RENDERER_VERSION,
     ensureAlive: () => {
       if (state.disposed) return false;

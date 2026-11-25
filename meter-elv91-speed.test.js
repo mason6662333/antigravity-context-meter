@@ -646,12 +646,13 @@ test('ELV-91 9 (PR #63): 当前会话平均生成速度聚合、顶栏均速显�
     h.elements.get('btn-speed-breakdown-toggle').click();
 
     const sp = h.api.getSpeedPanelStateForTest();
-    // 顶栏显示会话均速 (133.3 tok/s)，功能栏分别展示均速 (133.3 tok/s) 与最新流式速度 (150 tok/s)
-    assert.equal(h.elements.get('speed-amount').textContent, '133.3 tok/s');
-    assert.equal(h.elements.get('overflow-speed-val').textContent, '133.3 tok/s');
+    // 顶栏显示最近有效请求纯流式速度 (150 tok/s)，底栏显示会话加权均速 (均 133 tok/s)，功能栏双指标并行展示
+    assert.equal(h.elements.get('speed-amount').textContent, '150 tok/s');
+    assert.equal(h.elements.get('overflow-speed-val').textContent, '150 tok/s');
     assert.equal(sp.speedAvgVal, '133.3 tok/s');
     assert.equal(sp.speedVal, '150 tok/s');
-    assert.match(h.elements.get('badge-speed').title, /133\.3 tok\/s/);
+    assert.match(h.elements.get('badge-speed').title, /150 tok\/s/);
+    assert.match(h.elements.get('badge-speed').title, /133 tok\/s/);
     assert.match(sp.takeaway, /133\.3 tok\/s/);
     const breakdownRows = h.elements.get('speed-breakdown-grid').children.map(c => `${c.children[0].textContent}=>${c.children[1].textContent}`);
     assert.ok(breakdownRows.some(r => /当前会话平均速度=>133\.3 tok\/s/.test(r)));

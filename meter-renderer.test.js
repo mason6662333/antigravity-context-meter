@@ -211,9 +211,9 @@ test('speed badge and speed summary card accurately render model output speed an
     chatStartMetadata: { contextWindowMetadata: { maxContextTokens: 256000 } }
   }));
   await h.flush();
-  assert.equal(h.elements.get('speed-amount').textContent, '185.1 tok/s');
+  assert.equal(h.elements.get('speed-amount').textContent, '185 tok/s');
   assert.match(h.elements.get('speed-hover-extra').textContent, /21\.3s/);
-  assert.match(h.elements.get('badge-speed').title, /185\.1 tok\/s/);
+  assert.match(h.elements.get('badge-speed').title, /185 tok\/s/);
   assert.equal(h.elements.get('speed-val').textContent, '185.1 tok/s');
   assert.equal(h.elements.get('speed-duration').textContent, '21.3s');
   assert.equal(h.elements.get('speed-ttft').textContent, '8.4s');
@@ -6297,7 +6297,7 @@ test('v0.8.9 UI 精简 4 项实装: 标题栏/卡片瘦身、ELV-94 五态停靠
     const spDone = api.getSpeedPanelStateForTest();
     assert.equal(spDone.topSpeedPhase, null);
     assert.equal(spDone.topWaitSvgVisible, false);
-    assert.match(spDone.topSpeedText, /145\.2/);
+    assert.match(spDone.topSpeedText, /145 tok\/s/);
   } finally {
     try { api.dispose(); } catch { }
   }

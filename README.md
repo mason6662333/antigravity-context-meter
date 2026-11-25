@@ -1,4 +1,25 @@
-# Antigravity 对话上下文查看器与 Token 用量看板
+# Antigravity 对话上下文查看器与 Token 用量看板（定制版）
+
+> 基于上游 [elviscjn-cjn/antigravity-context-viewer](https://github.com/elviscjn-cjn/antigravity-context-viewer) `v0.9.2`（MIT License）定制优化。
+
+### 本版定制改动（对比上游 `v0.9.2`）
+
+1. **三处 `tok/s` 速率口径统一为纯流式并按位置分工**（`src/renderer/main.js`、`src/renderer/i18n.js`）：
+   - **顶部状态栏**：展示**当前/最近一次有效请求的纯流式速度**（扣 TTFT；遇极短工具调用步自动回溯沿用上一条有效样本，悬停附整场会话均速）。
+   - **会话框底栏**：改为展示**整场会话加权平均纯流式速度**（`∑output / ∑streamingSec`，显示为 `均 xxx tok/s` / `avg xxx tok/s`）；修复悬停小卡读取错字段导致 `TTFT` 与耗时显示 `—` 的 bug。
+   - **每轮回复尾部统计**：改为该 turn 全部主代理请求的**token 加权平均纯流式速度**（不再只取最后一跳请求）。
+   - 三处主位统一取整显示 `tok/s`。
+2. **macOS 中文终端兼容修复**（`macos-binary-utils.js`、`cli.js`）：
+   - 修复中文 locale（`zh_CN.UTF-8`）下 `ps -o lstart=` 输出中文日期导致进程探测失败、`watch --relaunch` 误判客户端未运行的问题（强制 `LC_ALL=C`）。
+   - 为 macOS `watch --relaunch` 的 `osascript` 优雅退出补充 `SIGTERM` 回退，避免无 Automation 权限时中断。
+
+### macOS 快速启动（免改盘 `watch` 模式，兼容 `ElectronAsarIntegrity`）
+
+```bash
+nohup node cli.js watch --relaunch > ~/Library/Logs/antigravity-context-meter.log 2>&1 &
+```
+
+---
 
 **简体中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md)
 

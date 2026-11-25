@@ -466,16 +466,29 @@ async function quitAntigravityHostGracefully(target, customPath = null, options 
       throw new Error('Test mode blocks quitting real Antigravity host');
     }
     if (target?.platform === 'darwin') {
-      execFileSync('osascript', [
-        '-e', 'on run argv',
-        '-e', 'tell application (item 1 of argv) to quit',
-        '-e', 'end run',
-        '--',
-        target.appBundlePath || 'Antigravity'
-      ], {
-        stdio: 'ignore',
-        timeout: 8000
-      });
+      let osascriptOk = false;
+      try {
+        execFileSync('osascript', [
+          '-e', 'on run argv',
+          '-e', 'tell application (item 1 of argv) to quit',
+          '-e', 'end run',
+          '--',
+          target.appBundlePath || 'Antigravity'
+        ], {
+          stdio: 'ignore',
+          timeout: 8000
+        });
+        osascriptOk = true;
+      } catch { }
+      if (!osascriptOk && target.execPath) {
+        const { listMacProcessesSync } = require('./macos-binary-utils');
+        const expectedExec = path.resolve(target.execPath);
+        for (const p of listMacProcessesSync()) {
+          if (p && p.pid && p.path && path.resolve(p.path) === expectedExec) {
+            try { process.kill(p.pid, 'SIGTERM'); } catch { }
+          }
+        }
+      }
     } else if (target?.platform === 'win32' && target.execPath) {
       const processes = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command',
         '$target = [IO.Path]::GetFullPath($env:AG_METER_QUIT_EXE); ' +

@@ -107,7 +107,6 @@ test('上游词典合并一致性、版权署名及 2.34.0 核心界面翻译与
   // 署名与完整 MIT 许可随包文件核查
   const noticeDoc = fs.readFileSync(path.join(ROOT_DIR, 'THIRD_PARTY_NOTICES.md'), 'utf8');
   const readmeZh = fs.readFileSync(path.join(ROOT_DIR, 'README.md'), 'utf8');
-  const readmeEn = fs.readFileSync(path.join(ROOT_DIR, 'README.en.md'), 'utf8');
   const relNotes = fs.readFileSync(path.join(ROOT_DIR, 'RELEASE_NOTES.md'), 'utf8');
   const pkgScript = fs.readFileSync(path.join(ROOT_DIR, 'scripts', 'package-release.js'), 'utf8');
 
@@ -119,7 +118,6 @@ test('上游词典合并一致性、版权署名及 2.34.0 核心界面翻译与
   assert.ok(noticeDoc.includes('Copyright (c) 2026 antigravity-cn-community contributors'));
   assert.ok(noticeDoc.includes('Permission is hereby granted, free of charge'));
   assert.ok(readmeZh.includes('aabbWei') && readmeZh.includes('antigravity-cn-community'));
-  assert.ok(readmeEn.includes('aabbWei') && readmeEn.includes('antigravity-cn-community'));
   assert.ok(relNotes.includes(creditZh));
   assert.ok(pkgScript.includes("'THIRD_PARTY_NOTICES.md'"));
 

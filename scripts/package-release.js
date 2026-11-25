@@ -61,10 +61,6 @@ const COMMON_FILES = [
   'unlock/agy-cli/verify_tui.py',
   'package.json',
   'README.md',
-  'README.en.md',
-  'README.ja.md',
-  'README.ko.md',
-  'README.es.md',
   'AGENTS.md',
   'THIRD_PARTY_NOTICES.md',
   'LICENSE'

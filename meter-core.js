@@ -8036,7 +8036,7 @@
       if (u.protocol !== 'https:') return false;
       if (u.hostname === 'github.com') {
         const pathname = u.pathname.replace(/\/+$/, '');
-        const repoPrefix = '/elviscjn-cjn/antigravity-context-viewer';
+        const repoPrefix = '/mason6662333/antigravity-context-meter';
         return pathname === repoPrefix || pathname.startsWith(repoPrefix + '/');
       }
       if (u.hostname === 'linux.do') {

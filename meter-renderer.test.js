@@ -1591,7 +1591,7 @@ test('online update and GitHub entry points: openExternal whitelist enforcement 
         latestVersion: '0.8.1',
         tagName: 'v0.8.1',
         releaseNotes: '新特性说明',
-        htmlUrl: 'https://github.com/elviscjn-cjn/antigravity-context-viewer/releases/tag/v0.8.1'
+        htmlUrl: 'https://github.com/mason6662333/antigravity-context-meter/releases/tag/v0.8.1'
       };
     },
     applyUpdate: opts => { appliedUpdateOpts = opts; return { ok: true, version: '0.8.1' }; }
@@ -1599,7 +1599,7 @@ test('online update and GitHub entry points: openExternal whitelist enforcement 
   const api = h.sandbox.__AGContextMeter;
 
   h.elements.get('btn-github-repo').click();
-  assert.equal(openedUrl, 'https://github.com/elviscjn-cjn/antigravity-context-viewer');
+  assert.equal(openedUrl, 'https://github.com/mason6662333/antigravity-context-meter');
 
   h.elements.get('btn-check-update').click();
   await h.flush();
@@ -1610,7 +1610,7 @@ test('online update and GitHub entry points: openExternal whitelist enforcement 
   assert.match(h.elements.get('up-pop-ver').textContent, /v0\.8\.1/);
 
   h.elements.get('btn-view-release-page').click();
-  assert.equal(openedUrl, 'https://github.com/elviscjn-cjn/antigravity-context-viewer/releases/tag/v0.8.1');
+  assert.equal(openedUrl, 'https://github.com/mason6662333/antigravity-context-meter/releases/tag/v0.8.1');
 
   h.elements.get('btn-apply-update').click();
   await h.flush();
@@ -4742,7 +4742,7 @@ test('Issue #22: applyAppUpdate 在严格模式下不因未声明 currentVer 报
         latestVersion: '0.9.2',
         tagName: 'v0.9.2',
         releaseNotes: 'Fix update flow',
-        htmlUrl: 'https://github.com/elviscjn-cjn/antigravity-context-viewer/releases/tag/v0.9.2'
+        htmlUrl: 'https://github.com/mason6662333/antigravity-context-meter/releases/tag/v0.9.2'
       }),
       applyUpdate: async () => ({
         ok: true,
@@ -6736,7 +6736,7 @@ test('弹窗顶栏布局回迁: 简繁EN语言切换、GitHub入口与检查更�
         version: '0.8.9-beta.1',
         tagName: 'v0.8.9-beta.1',
         releaseNotes: '新特性说明',
-        htmlUrl: 'https://github.com/elviscjn-cjn/antigravity-context-viewer/releases/tag/v0.8.9-beta.1'
+        htmlUrl: 'https://github.com/mason6662333/antigravity-context-meter/releases/tag/v0.8.9-beta.1'
       };
     }
   };
@@ -6772,7 +6772,7 @@ test('弹窗顶栏布局回迁: 简繁EN语言切换、GitHub入口与检查更�
     const btnGithub = h.elements.get('btn-github-repo');
     assert.ok(btnGithub, 'DOM 中必须解析出 btn-github-repo');
     btnGithub.click();
-    assert.equal(openedUrl, 'https://github.com/elviscjn-cjn/antigravity-context-viewer');
+    assert.equal(openedUrl, 'https://github.com/mason6662333/antigravity-context-meter');
 
     // 4. 点击可用性验证：点击检查更新入口
     const btnUpdate = h.elements.get('btn-check-update');

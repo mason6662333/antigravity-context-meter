@@ -1,26 +1,17 @@
-# v0.9.2
+# v0.9.2-custom.1
 
-[English](#english)
+### 变更内容
 
-### 性能与应用内更新
+- **统一纯流式速率口径并按位置分工**：
+  - 顶部状态栏：当前/最近一次有效请求的纯流式输出速度（扣 TTFT，极短工具调用步自动回溯沿用上一有效样本，悬停附整场会话均速）。
+  - 会话框底栏：整场会话加权平均纯流式速度（`∑output / ∑streamingSec`，展示为 `均 xxx tok/s` / `avg xxx tok/s`），并修复悬停小卡 `TTFT` / 耗时字段错位显示 `—` 的问题。
+  - 每轮回复尾部统计：改为该 turn 全部主代理请求的 token 加权平均纯流式速度。
+  - 三处主位统一取整显示 `tok/s`。
+- **macOS 中文终端兼容修复**：
+  - `macos-binary-utils.js` 调用 `ps -ax -o pid=,lstart=,comm=` 强制 `LC_ALL=C`，修复 `zh_CN.UTF-8` 下 `watch --relaunch` 误判客户端未运行的问题。
+  - `cli.js` 的 macOS 优雅退出补充 `osascript` 失败时的 `SIGTERM` 回退。
+- **更新检查与文档整理**：应用内更新检查与项目链接指向本仓库，精简重写 README。
 
-- 更新包解压在后台子进程执行，校验仍使用官方 SHA-256。桌面应用内更新写入磁盘后提示重启，避免当前窗口同时换渲染器和后台服务。
-- 隐藏的历史子页等打开后再绘制，后台降低历史轮询和空闲会话扫描频率。历史更新按账号核对，避免用当前缓存覆盖切换后的账号。
-- 宿主更新移除插件后，更新检查按磁盘实际状态识别旧安装记录。
+### 许可说明
 
-### 首次安装
-
-- 核心看板可从顶栏打开。汉化、中文标题、上下文解锁、压缩恢复、免 TUN、三个径向入口、输入框底栏、回复尾部统计和自动检查更新默认关闭。提示词增强默认 0 档。可在配置页按需手动启用。
-- 首装不会挂载宿主汉化运行时。已有统一配置中的手动选择会随升级保留。
-- 实时请求列表恢复 Antigravity 原版彩色图标。
-
-感谢 [@ltppp](https://github.com/ltppp)、[@tihonovaaybeniz-code](https://github.com/tihonovaaybeniz-code)、[@Nymph-Beta](https://github.com/Nymph-Beta)、[@lllhhhh](https://github.com/lllhhhh) 和 [@Staaaying](https://github.com/Staaaying)。贡献来源和采纳范围见 [Contributors](https://github.com/elviscjn-cjn/antigravity-context-viewer/blob/v0.9.2/CONTRIBUTORS.md)。
-
-Antigravity 界面汉化基于 Antigravity-Chinese-Localization，感谢 aabbWei 与 antigravity-cn-community 贡献者。
-
-## English
-
-- Update extraction runs in a child process. The desktop updater writes the verified package to disk and asks for a restart before loading the new version.
-- Hidden history views render on demand. Idle sessions poll less often. History revisions are checked against the account, and stale installation records are ignored when the patch is missing.
-- Optional modules and display extensions start off on first install. Host translation requires manual opt-in. Prompt enhancement starts at level 0. Explicit existing settings are preserved.
-- Restored the original Antigravity icon in Live Requests.
+本项目遵循 MIT License。Antigravity 界面汉化基于 Antigravity-Chinese-Localization，感谢 aabbWei 与 antigravity-cn-community 贡献者；完整声明见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

@@ -44,11 +44,13 @@ test('autostart 1: 目标路径按平台解析，Linux 标记为 unsupported', (
   assert.equal(linux.kind, 'unsupported');
 });
 
-test('autostart 2: watch 参数只在显式指定端口时携带 --port', () => {
+test('autostart 2: watch 参数只在显式指定端口或 relaunch 时携带对应标志', () => {
   const base = buildWatchArgs({ scriptPath: '/opt/app/cli.js' });
   assert.deepEqual(base, ['/opt/app/cli.js', 'watch']);
   const withPort = buildWatchArgs({ scriptPath: '/opt/app/cli.js', port: 58322 });
   assert.deepEqual(withPort, ['/opt/app/cli.js', 'watch', '--port', '58322']);
+  const withRelaunch = buildWatchArgs({ scriptPath: '/opt/app/cli.js', relaunch: true });
+  assert.deepEqual(withRelaunch, ['/opt/app/cli.js', 'watch', '--relaunch']);
 });
 
 test('autostart 2b: node 路径优先取稳定符号路径，显式传入时原样返回', () => {

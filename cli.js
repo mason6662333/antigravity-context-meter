@@ -2225,7 +2225,7 @@ async function main() {
     }
   } else if (cmd === 'autostart-status' || cmd === 'autostart:enable' || cmd === 'autostart:disable') {
     const { getAutostartStatus, enableAutostart, disableAutostart } = require('./autostart');
-    const autostartOptions = { port: cdpOptions.port };
+    const autostartOptions = { port: cdpOptions.port, relaunch: isRelaunch, force: isForce };
     if (cmd === 'autostart:enable') {
       const res = await enableAutostart(autostartOptions);
       if (!res.ok) {

@@ -72,6 +72,7 @@ function buildWatchArgs(options = {}) {
   const scriptPath = resolveScriptPath(options.scriptPath);
   const args = [scriptPath, 'watch'];
   if (options.port) args.push('--port', String(options.port));
+  if (options.relaunch) args.push('--relaunch');
   return args;
 }
 

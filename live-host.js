@@ -422,6 +422,9 @@ function createLiveRequestHandler({ api, secret, getAllowedOrigins = null, onShu
             const cmdHint = process.platform === 'win32'
               ? `在插件目录打开终端运行 install.bat 或 node cli.js ${subCmd}`
               : `在插件目录打开终端运行 node cli.js ${subCmd}`;
+            const quitHint = process.platform === 'darwin'
+              ? '请按 Cmd + Q 完全退出 Antigravity'
+              : '请先彻底退出 Antigravity（包含系统托盘）';
             res.setHeader('Content-Type', 'application/json');
             res.end(JSON.stringify({
               ok: false,
@@ -429,7 +432,7 @@ function createLiveRequestHandler({ api, secret, getAllowedOrigins = null, onShu
               data: cfg,
               disk,
               runtime: buildLiveRuntimeModulesMeta(cfg, extra.asarPath || null),
-              error: `当前客户端磁盘 ASAR 未注入${modLabel}组件（或组件不完整）。请先彻底退出 Antigravity（包含系统托盘），再${cmdHint} 完成持久化注入。`,
+              error: `当前客户端磁盘 ASAR 未注入${modLabel}组件（或组件不完整）。${quitHint}，再${cmdHint} 完成持久化注入。`,
               restartRequired: false
             }));
             return;

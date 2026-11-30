@@ -370,8 +370,9 @@ function renderCrossSessionInsightsSection() {
       const top = document.createElement('div');
       top.className = 'ctx-radar-top';
       const titleEl = document.createElement('strong');
-      titleEl.style.cssText = 'font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+      titleEl.style.cssText = 'flex:1 1 auto;display:block;font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
       titleEl.textContent = sa.title || (sa.cascadeId ? sa.cascadeId.slice(0, 12) : 'session');
+      titleEl.title = sa.title || '';
       const dateSp = document.createElement('span');
       dateSp.style.cssText = 'font-size:10px;color:var(--ag-text-muted);flex-shrink:0;';
       dateSp.textContent = sa.date || '—';

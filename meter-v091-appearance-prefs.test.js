@@ -218,10 +218,10 @@ test('v0.9.1 模块一 / A: 外观与停靠配置页渲染 4 个分组、每行�
   const ids = groupIds(TPL_SOURCE);
   assert.deepStrictEqual(ids, [
     'ctx-prefs-group-open',
-    'ctx-prefs-group-radial',
     'ctx-prefs-group-display',
+    'ctx-prefs-group-radial',
     'ctx-prefs-group-theme'
-  ], '配置页必须严格渲染 4 个分组卡片');
+  ], '配置页必须按高频到低频渲染 4 个分组卡片');
 
   // 每个分组都有克制的小标题
   for (const id of ids) {
@@ -248,7 +248,7 @@ test('v0.9.1 模块一 / A: 外观与停靠配置页渲染 4 个分组、每行�
   }
 
   // 分组 1：4 个互不重复的快捷操作按钮，且彻底删除第二个「在外部浏览器打开」
-  const quickRow = TPL_SOURCE.match(/<div class="ctx-prefs-row ctx-prefs-row-stack" id="row-quick-actions">([\s\S]*?)<\/div>\s*<\/section>/)?.[1] || '';
+  const quickRow = TPL_SOURCE.match(/<div class="ctx-prefs-row ctx-prefs-row-stack" id="row-quick-actions"[^>]*>([\s\S]*?)<\/div>\s*<\/section>/)?.[1] || '';
   assert.ok(quickRow, '必须存在当前会话快捷操作条');
   for (const btnId of ['btn-dock-open-right', 'btn-dock-fb-page', 'btn-dock-fb-copy', 'btn-dock-open-browser']) {
     assert.equal((quickRow.match(new RegExp(`id="${btnId}"`, 'g')) || []).length, 1, `${btnId} 必须且仅出现一次`);
@@ -485,4 +485,38 @@ test('v0.9.1 模块一 / E: 新增三语词条零括号零禁用词，且分组�
   // 可见按钮文案不得残留旧的重复入口长句，仅允许 aria 无障碍名保留完整表述
   assert.equal(I18N_SOURCE.includes("'settings.dock.openRightBtn': { 'zh-CN': '在右侧打开当前会话'"), false,
     '可见按钮文案必须收口为短标签');
+});
+
+test('v0.9.2 可插拔顶栏/底栏展示项与防空护栏', async () => {
+  const h = harness();
+  const api = h.sandbox.__AGContextMeter;
+  try {
+    // 1. 默认状态：顶栏默认关闭 CLI；底栏默认关闭 quota 与 status
+    const init = api.getBarItemsStateForTest();
+    assert.equal(init.topbar.cli, false);
+    assert.equal(init.topbar.quota, true);
+    assert.equal(init.bottombar.quota, false);
+    assert.equal(init.bottombar.status, false);
+    assert.equal(h.host.getAttribute('data-hide-tb-cli'), 'true');
+    assert.equal(h.elements.get('composer-status-bar').getAttribute('data-hide-csb-quota'), 'true');
+    assert.equal(h.elements.get('composer-status-bar').getAttribute('data-hide-csb-status'), 'true');
+
+    // 2. 开启顶栏 CLI 与底栏额度，实时同步 DOM 属性与持久化载荷
+    assert.equal(api.setBarItemVisibleForTest('topbar', 'cli', true), true);
+    assert.equal(h.host.getAttribute('data-hide-tb-cli'), null);
+    assert.equal(api.setBarItemVisibleForTest('bottombar', 'quota', true), true);
+    assert.equal(h.elements.get('composer-status-bar').getAttribute('data-hide-csb-quota'), null);
+    const persisted = JSON.parse(h.storageMap.get('ag_bar_items_v1') || '{}');
+    assert.equal(persisted.topbar?.cli, true);
+    assert.equal(persisted.bottombar?.quota, true);
+
+    // 3. 防空护栏：不允许把某条栏的全部项都关掉（至少保留 1 项）
+    for (const k of ['quota', 'speed', 'tokens', 'cli']) {
+      api.setBarItemVisibleForTest('topbar', k, false);
+    }
+    assert.equal(api.setBarItemVisibleForTest('topbar', 'context', false), false, '不允许关空顶栏最后一项');
+    assert.equal(api.getBarItemsStateForTest().topbar.context, true);
+  } finally {
+    api.dispose();
+  }
 });

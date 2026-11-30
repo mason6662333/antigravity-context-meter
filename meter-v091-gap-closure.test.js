@@ -249,19 +249,17 @@ test('v0.9.1 第8轮 / D: 顶栏进度条与 #ctx-ov-pct-summary 共用同一阈
     h.finishScan();
     await h.flush();
 
-    // 默认阈值
+    // 默认阈值（<=50% 天青蓝 / 50-80% 琥珀橙 / >80% 珊瑚红）
     const thresholds = api.getContextUsageThresholdsForTest();
-    assert.equal(thresholds.warnThreshold, 75);
-    assert.equal(thresholds.dangerThreshold, 90);
+    assert.equal(thresholds.warnThreshold, 50);
+    assert.equal(thresholds.dangerThreshold, 80);
 
-    // 6 档边界
+    // 边界验证
     assert.equal(api.computeContextUsageTierForTest(0), 'safe');
-    assert.equal(api.computeContextUsageTierForTest(49.9), 'safe');
-    assert.equal(api.computeContextUsageTierForTest(50), 'moderate');
-    assert.equal(api.computeContextUsageTierForTest(74.9), 'moderate');
-    assert.equal(api.computeContextUsageTierForTest(75), 'warn');
-    assert.equal(api.computeContextUsageTierForTest(89.9), 'warn');
-    assert.equal(api.computeContextUsageTierForTest(90), 'danger');
+    assert.equal(api.computeContextUsageTierForTest(50), 'safe');
+    assert.equal(api.computeContextUsageTierForTest(50.1), 'warn');
+    assert.equal(api.computeContextUsageTierForTest(80), 'warn');
+    assert.equal(api.computeContextUsageTierForTest(80.1), 'danger');
     assert.equal(api.computeContextUsageTierForTest(99.9), 'danger');
     assert.equal(api.computeContextUsageTierForTest(100), 'full');
     assert.equal(api.computeContextUsageTierForTest(120), 'full');
@@ -272,11 +270,13 @@ test('v0.9.1 第8轮 / D: 顶栏进度条与 #ctx-ov-pct-summary 共用同一阈
     assert.equal(api.computeContextUsageTierForTest(10, { exceeded: true }), 'full');
 
     // 自定义阈值（既有测试钩子）同样生效
-    api.setContextUsageThresholdsForTest?.(60, 80);
+    api.setContextUsageThresholdsForTest?.(60, 85);
     const custom = api.getContextUsageThresholdsForTest();
     if (custom.warnThreshold === 60) {
-      assert.equal(api.computeContextUsageTierForTest(60), 'warn');
-      assert.equal(api.computeContextUsageTierForTest(80), 'danger');
+      assert.equal(api.computeContextUsageTierForTest(60), 'safe');
+      assert.equal(api.computeContextUsageTierForTest(61), 'warn');
+      assert.equal(api.computeContextUsageTierForTest(85), 'warn');
+      assert.equal(api.computeContextUsageTierForTest(86), 'danger');
     }
   } finally {
     api.dispose();

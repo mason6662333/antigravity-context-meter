@@ -37,7 +37,10 @@ function renderKpiLinkagePills(tl, breakdown) {
     { key: 'subagents', label: t('session.kpi.subagents'), count: subCount, widgetId: 'agent-collab' }
   ];
 
-  for (const p of pills) {
+  const visiblePills = pills.filter(p => p.count > 0);
+  const renderList = visiblePills.length > 0 ? visiblePills : [];
+  wrap.hidden = renderList.length === 0;
+  for (const p of renderList) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ctx-kpi-link-pill';

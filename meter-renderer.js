@@ -223,6 +223,44 @@
       return saved === 'true';
     } catch { return false; }
   })();
+  const BAR_ITEMS_STORAGE_KEY = 'ag_bar_items_v1';
+  const BAR_ITEM_KEYS = Object.freeze({
+    topbar: Object.freeze(['quota', 'context', 'speed', 'tokens', 'cli']),
+    bottombar: Object.freeze(['speed', 'tokens', 'context', 'quota', 'status'])
+  });
+  const DEFAULT_BAR_ITEMS = Object.freeze({
+    topbar: Object.freeze({ quota: true, context: true, speed: true, tokens: true, cli: false }),
+    bottombar: Object.freeze({ speed: true, tokens: true, context: true, quota: false, status: false })
+  });
+  function normalizeBarItemsPrefs(raw) {
+    const out = {
+      topbar: { ...DEFAULT_BAR_ITEMS.topbar },
+      bottombar: { ...DEFAULT_BAR_ITEMS.bottombar }
+    };
+    if (raw && typeof raw === 'object') {
+      for (const bar of ['topbar', 'bottombar']) {
+        const src = raw[bar];
+        if (src && typeof src === 'object') {
+          for (const k of BAR_ITEM_KEYS[bar]) {
+            if (typeof src[k] === 'boolean') out[bar][k] = src[k];
+          }
+        }
+        // 确保每条栏位至少保留 1 个开启项，避免全部关空
+        if (!BAR_ITEM_KEYS[bar].some(k => out[bar][k])) {
+          out[bar].context = true;
+        }
+      }
+    }
+    return out;
+  }
+  let barItemsPrefs = (() => {
+    try {
+      const saved = typeof localStorage !== 'undefined' ? localStorage.getItem(BAR_ITEMS_STORAGE_KEY) : null;
+      if (saved) return normalizeBarItemsPrefs(JSON.parse(saved));
+    } catch { }
+    return normalizeBarItemsPrefs(null);
+  })();
+
   const quotaExpandedPoolKeys = new Set();
   let lastComputedQuotaView = null;
   let tflCardPinned = false;
@@ -457,10 +495,10 @@
       --ag-divider: var(--border, rgba(255, 255, 255, 0.08));
 
       /* 圆环与各指标默认主题色 */
-      --ag-ring-track-default: rgba(255, 255, 255, 0.20);
-      --ag-ring-used-default: #e6e6eb;
+      --ag-ring-track-default: rgba(255, 255, 255, 0.14);
+      --ag-ring-used-default: #38bdf8;
       --ag-ring-warn: #f59e0b;
-      --ag-ring-danger: #ef4444;
+      --ag-ring-danger: #f43f5e;
 
       --ag-context-text-default: #ececef;
       --ag-speed-default: #b8b8c0;
@@ -689,8 +727,8 @@
       --ag-toolbar-border-focus: rgba(0, 0, 0, 0.35);
       --ag-divider: rgba(0, 0, 0, 0.08);
 
-      --ag-ring-track-default: rgba(0, 0, 0, 0.18);
-      --ag-ring-used-default: #18181b;
+      --ag-ring-track-default: rgba(0, 0, 0, 0.11);
+      --ag-ring-used-default: #0284c7;
       --ag-ring-warn: #d97706;
       --ag-ring-danger: #dc2626;
 
@@ -989,21 +1027,52 @@
       transform: rotate(45deg) scale(1);
     }
 
+    .ring-backdrop {
+      fill: var(--ag-custom-ring-used, var(--ag-ring-used-default));
+      fill-opacity: 0.08;
+      transition: fill .22s ease;
+    }
+
+    :host([data-occupancy="warn"]) .ring-backdrop {
+      fill: var(--ag-ring-warn);
+      fill-opacity: 0.10;
+    }
+
+    :host([data-occupancy="danger"]) .ring-backdrop {
+      fill: var(--ag-ring-danger);
+      fill-opacity: 0.13;
+    }
+
     .ring-track {
       stroke: var(--ag-custom-ring-track, var(--ag-ring-track-default));
     }
 
     .ring-fill {
       stroke: var(--ag-custom-ring-used, var(--ag-ring-used-default));
-      transition: stroke-dasharray .22s ease, opacity .15s ease;
+      transition: stroke-dasharray .24s cubic-bezier(0.22, 1, 0.36, 1), stroke .2s ease, opacity .15s ease;
+      filter: drop-shadow(0 0 2px rgba(56, 189, 248, 0.28));
+    }
+
+    :host([data-theme="light"]) .ring-fill {
+      filter: none;
     }
 
     :host([data-occupancy="warn"]) .ring-fill {
       stroke: var(--ag-ring-warn);
+      filter: drop-shadow(0 0 2.5px rgba(245, 158, 11, 0.38));
     }
 
     :host([data-occupancy="danger"]) .ring-fill {
       stroke: var(--ag-ring-danger);
+      filter: drop-shadow(0 0 3px rgba(244, 63, 94, 0.45));
+    }
+
+    :host([data-occupancy="warn"]) #badge-pct-val {
+      color: var(--ag-ring-warn);
+    }
+
+    :host([data-occupancy="danger"]) #badge-pct-val {
+      color: var(--ag-ring-danger);
     }
 
     @keyframes agCompactRingPulse {
@@ -5012,9 +5081,8 @@
       font-size: 9.5px;
       color: var(--ag-text-secondary);
       font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      white-space: normal;
+      line-height: 1.35;
       margin-top: 2px
     }
 
@@ -5162,19 +5230,23 @@
     }
 
     .heat-grid-cols {
-      display: flex;
-      gap: 3px
+      display: grid;
+      grid-template-columns: repeat(52, minmax(0, 1fr));
+      gap: 2px;
+      width: 100%;
+      box-sizing: border-box;
     }
 
     .heat-week-col {
       display: flex;
       flex-direction: column;
-      gap: 3px
+      gap: 2px;
+      min-width: 0;
     }
 
     .heat-cell {
-      width: 10px;
-      height: 10px;
+      width: 100%;
+      height: 9.5px;
       border-radius: 2px;
       background: var(--ag-heat-lvl-0);
       cursor: pointer;
@@ -13525,6 +13597,7 @@
       user-select: none;
       touch-action: none;
       pointer-events: auto;
+      -webkit-app-region: no-drag;
       font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei UI", sans-serif;
       transition: transform 200ms cubic-bezier(0.22, 1.3, 0.36, 1), border-color 200ms ease, background-color 200ms ease, box-shadow 200ms ease;
     }
@@ -13854,6 +13927,7 @@
     .ctx-radial-layer[data-state="open"] .ctx-radial-center-close {
       opacity: 1;
       transform: scale(1);
+      -webkit-app-region: no-drag;
     }
 
     .ctx-radial-layer[data-state="open"] .ctx-radial-center-close .ctx-radial-center-icon {
@@ -13898,6 +13972,7 @@
 
     .ctx-radial-layer[data-state="open"] .ctx-radial-slot {
       pointer-events: auto;
+      -webkit-app-region: no-drag;
       opacity: 1;
       filter: blur(0px);
       transform: rotate(var(--angle)) translateY(calc(-1 * var(--r-rest))) rotate(calc(-1 * var(--angle))) scale(1);
@@ -13905,6 +13980,10 @@
         transform 340ms cubic-bezier(0.22, 1.18, 0.36, 1) calc(var(--i) * 34ms),
         opacity 240ms ease-out calc(var(--i) * 34ms),
         filter 280ms ease-out calc(var(--i) * 34ms);
+    }
+
+    .ctx-radial-layer[data-state="open"] .ctx-radial-item {
+      -webkit-app-region: no-drag;
     }
 
     .ctx-radial-layer[data-state="closing"] .ctx-radial-slot {
@@ -14762,8 +14841,10 @@
 
     #pane-ctx-session .ctx-widget-card[data-widget-id="overview-kpi"] .ctx-widget-body,
     #pane-ctx-session .ctx-widget-card[data-widget-id="token-breakdown"] .ctx-widget-body,
-    #pane-ctx-session .ctx-widget-card[data-widget-id="timing-speed"] .ctx-widget-body {
+    #pane-ctx-session .ctx-widget-card[data-widget-id="timing-speed"] .ctx-widget-body,
+    #pane-ctx-session .ctx-widget-card[data-widget-id="trend-pulse"] .ctx-widget-body {
       max-height: none;
+      overflow-y: visible;
     }
 
     #pane-ctx-session .ctx-widget-card {
@@ -16226,6 +16307,9 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 8px;
+      min-width: 0;
+      width: 100%;
+      box-sizing: border-box;
     }
 
     @media (max-width: 680px) {
@@ -16234,10 +16318,39 @@
       }
     }
 
+    .csi-archives-wrap,
+    .csi-section {
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
     .csi-archive-card {
       display: flex;
       flex-direction: column;
       gap: 5px;
+      min-width: 0;
+      overflow: hidden;
+      box-sizing: border-box;
+    }
+
+    .csi-archive-card .ctx-radar-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    .csi-archive-card .ctx-radar-top > strong {
+      flex: 1 1 auto;
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .csi-archive-bar {
@@ -16251,6 +16364,339 @@
     .heat-cell.is-day-filtered {
       outline: 2px solid #C084FC;
       outline-offset: 1px;
+    }
+
+    /* =========================================================================
+       UX / Hierarchy Polish Layer (Low Cognitive Load, Visual-First, Zero Overflow)
+       ========================================================================= */
+
+    /* Token Panel overflow guards & clean card sizing */
+    #panel-tokens #view-tokens,
+    #panel-tokens #tokens-main-view,
+    #panel-tokens .token-stat-cards,
+    #panel-tokens .t-card,
+    #panel-tokens #h-daily-box,
+    #panel-tokens .heat-months {
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+
+    #panel-tokens .heat-months {
+      position: relative;
+      width: 100%;
+      overflow: hidden;
+    }
+
+    #panel-tokens .t-card {
+      overflow: hidden;
+    }
+
+    /* Narrow floating popover (#panel data-ctx-width-tier="narrow"): clean visual dashboard, hide layout editor chrome */
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session #ctx-cockpit-toolbar,
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session .ctx-widget-drag-handle,
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session .ctx-widget-hdr-actions .ctx-widget-ctrl-btn,
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session .ctx-widget-resize-handle {
+      display: none !important;
+    }
+
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session #ctx-comp-ratio-pill,
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session #ctx-comp-basis-pill,
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session #ctx-subtrack-label,
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session #ctx-ov-scope-note {
+      display: none !important;
+    }
+
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session .ctx-widget-hdr {
+      padding: 7px 11px;
+    }
+
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session .ctx-ov-kpi-row.ctx-ov-kpi-row-bottom {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 7px;
+    }
+
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session .ctx-ov-kpi-row.ctx-ov-kpi-row-bottom .ctx-ov-cost-kpi {
+      grid-column: 1 / -1;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 10px;
+    }
+
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session .ctx-ov-kpi-row.ctx-ov-kpi-row-bottom .ctx-ov-cost-kpi .key-stat-val,
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session .ctx-ov-kpi-row.ctx-ov-kpi-row-bottom .ctx-ov-cost-kpi .ctx-ov-cost-sub {
+      font-size: 11px;
+      margin: 0;
+    }
+
+    #panel[data-ctx-width-tier="narrow"] #pane-ctx-session .ctx-timing-kpi-bot {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 6px;
+    }
+
+    :host([data-theme="light"]) #pane-ctx-session #key-summary {
+      background: var(--ctx-ck-sub);
+      border-color: var(--ctx-ck-border);
+    }
+
+    /* Narrow details collapsible bar (only visible in narrow popover) */
+    .ctx-narrow-details-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--ag-bg-subcard);
+      border: 1px dashed var(--ag-border-subcard);
+    }
+
+    #panel[data-ctx-width-tier="narrow"] .ctx-narrow-details-bar {
+      display: flex;
+    }
+
+    .ctx-narrow-details-toggle {
+      flex: 1 1 auto;
+      min-width: 0;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      padding: 2px 0;
+      color: var(--ag-text-secondary);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ctx-narrow-details-toggle:hover {
+      color: var(--ag-text-primary);
+    }
+
+    .ctx-narrow-wide-btn {
+      flex-shrink: 0;
+      background: var(--ag-bg-card);
+      border: 1px solid var(--ag-border-subcard);
+      border-radius: 6px;
+      padding: 3px 8px;
+      color: var(--ag-text-secondary);
+      font-size: 10.5px;
+      cursor: pointer;
+    }
+
+    .ctx-narrow-wide-btn:hover {
+      color: var(--ag-text-primary);
+      border-color: var(--ag-border-card);
+    }
+
+    /* Models compact summary pill line */
+    .ctx-cap-compact-line {
+      margin: 6px 0 8px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--ag-bg-subcard);
+      border: 1px solid var(--ag-border-subcard);
+      font-size: 11px;
+      color: var(--ag-text-secondary);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.45;
+    }
+
+    /* Settings true 3-tab layout & low-noise appearance rows */
+    .ctx-settings-subtabs {
+      width: 100%;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--ag-bg-subcard);
+      border: 1px solid var(--ag-border-subcard);
+      box-sizing: border-box;
+    }
+
+    .ctx-settings-subtabs .ctx-seg-btn {
+      flex: 1 1 0;
+      justify-content: center;
+      text-align: center;
+      white-space: nowrap;
+      padding: 5px 8px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      color: var(--ag-text-secondary);
+    }
+
+    .ctx-settings-subtabs .ctx-seg-btn.active {
+      background: var(--ag-bg-card);
+      color: var(--ag-text-primary);
+      border-color: var(--ag-border-card);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22);
+    }
+
+    .ctx-settings-subpane {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ctx-settings-subpane[hidden] {
+      display: none !important;
+    }
+
+    #ui-slim-prefs-card .ctx-prefs-row-sub {
+      display: none;
+    }
+
+    #ui-slim-prefs-card #topbar-mode-desc[data-guard-active="true"] {
+      display: block;
+      margin-top: 3px;
+      color: var(--ag-ring-warn, #f59e0b);
+    }
+
+    #ui-slim-prefs-card .ctx-prefs-row {
+      padding-top: 7px;
+      padding-bottom: 7px;
+    }
+
+    /* Rehydrate concise 1-line summary */
+    .ctx-rehydrate-summary-line {
+      margin: 6px 0 8px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--ag-bg-subcard);
+      border: 1px solid var(--ag-border-subcard);
+      font-size: 11px;
+      color: var(--ag-text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Watch-only ASAR capability guard */
+    .ctx-asar-guard-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ctx-asar-guard-banner {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--ag-bg-subcard);
+      border: 1px solid var(--ag-border-subcard);
+    }
+
+    .ctx-asar-guard-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ctx-asar-guard-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ag-text-primary);
+    }
+
+    .ctx-asar-guard-desc {
+      margin-top: 5px;
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--ag-text-muted);
+    }
+
+    .ctx-asar-guard-section[data-watch-only="true"] .ctx-asar-guard-body {
+      display: none;
+    }
+
+    .ctx-asar-guard-section[data-watch-only="true"][data-preview-open="true"] .ctx-asar-guard-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      opacity: 0.72;
+    }
+
+    .ctx-asar-guard-section[data-watch-only="false"] .ctx-asar-guard-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Quota collapsible accounts drawer */
+    .quota-accounts-trigger {
+      width: 100%;
+      border-radius: 8px;
+    }
+
+    .quota-accounts-drawer-body {
+      padding-top: 4px;
+    }
+
+    #panel-quota .ag-dropdown-label {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    /* Pluggable topbar item visibility */
+    :host([data-hide-tb-quota="true"]) #badge-quota,
+    :host([data-hide-tb-context="true"]) #badge,
+    :host([data-hide-tb-speed="true"]) #badge-speed,
+    :host([data-hide-tb-tokens="true"]) #badge-tokens,
+    :host([data-hide-tb-cli="true"]) #badge-cli {
+      display: none !important;
+    }
+
+    /* Pluggable chip bar inside Appearance settings */
+    #ui-slim-prefs-card .ctx-bar-items-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+      width: 100%;
+    }
+
+    #ui-slim-prefs-card .ctx-bar-item-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.2;
+      cursor: pointer;
+      background: var(--ag-bg-subcard);
+      color: var(--ag-text-muted);
+      border: 1px solid var(--ag-border-subcard);
+      transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    #ui-slim-prefs-card .ctx-bar-item-chip:hover {
+      color: var(--ag-text-primary);
+      border-color: var(--ag-border-card);
+    }
+
+    #ui-slim-prefs-card .ctx-bar-item-chip.active {
+      background: rgba(56, 189, 248, 0.14);
+      color: #38bdf8;
+      border-color: rgba(56, 189, 248, 0.42);
+    }
+
+    :host([data-theme="light"]) #ui-slim-prefs-card .ctx-bar-item-chip.active {
+      background: rgba(2, 132, 199, 0.10);
+      color: #0284c7;
+      border-color: rgba(2, 132, 199, 0.38);
+    }
+
+    #ui-slim-prefs-card .ctx-bar-item-chip.active::before {
+      content: '✓';
+      font-size: 10px;
+      font-weight: 700;
     }
   </style>
 
@@ -16277,8 +16723,9 @@
   aria-describedby="context-tooltip" aria-expanded="false">
   <span class="ag-ring-morph-wrap">
     <svg id="ring-svg" class="ring-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      <circle id="ring-track" class="ring-track" cx="9" cy="9" r="6.5" fill="none" stroke-width="2.1"></circle>
-      <circle id="ring-fill" class="ring-fill" cx="9" cy="9" r="6.5" fill="none" stroke-width="2.1"
+      <circle class="ring-backdrop" cx="9" cy="9" r="6.5" stroke="none"></circle>
+      <circle id="ring-track" class="ring-track" cx="9" cy="9" r="6.5" fill="none" stroke-width="1.8"></circle>
+      <circle id="ring-fill" class="ring-fill" cx="9" cy="9" r="6.5" fill="none" stroke-width="2.15"
         stroke-linecap="round" transform="rotate(-90 9 9)" stroke-dasharray="3.2 4.97"></circle>
     </svg>
     <svg id="badge-radial-close-svg" class="ag-ring-close-svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -16541,40 +16988,13 @@
         data-i18n-title="header.versionBtn.title">0.9.2</span>
     </div>
     <div class="panel-header-actions ctx-header-actions">
-      <!-- 插件面板三语言快速切换分段按钮 -->
-      <div id="panel-lang-top-segmented" class="ctx-segmented ctx-lang-top-segmented" role="group" aria-label="插件面板语言"
-        data-i18n-aria="settings.panelLang.aria">
-        <button id="btn-top-lang-zh-CN" class="ctx-seg-btn active" type="button" data-panel-lang="zh-CN" title="简体中文"
-          aria-label="简体中文">简</button>
-        <button id="btn-top-lang-zh-TW" class="ctx-seg-btn" type="button" data-panel-lang="zh-TW" title="繁體中文"
-          aria-label="繁體中文">繁</button>
-        <button id="btn-top-lang-en" class="ctx-seg-btn" type="button" data-panel-lang="en" title="English"
-          aria-label="English">EN</button>
-      </div>
-      <button id="btn-github-repo" class="panel-icon-btn" type="button" aria-label="打开 GitHub 仓库"
-        data-i18n-aria="header.github.aria" title="打开 GitHub 仓库" data-i18n-title="header.github.aria">
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
-          <path
-            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z">
-          </path>
-        </svg>
-      </button>
-      <button id="btn-check-update" class="panel-icon-btn update-btn" type="button" aria-label="检查插件更新"
-        data-i18n-aria="header.update.aria" title="检查插件更新" data-i18n-title="header.update.aria"
-        style="position:relative">
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 8A6 6 0 1 1 8 2M14 2v6h-6"></path>
-        </svg>
-        <span id="update-badge-dot" class="update-badge-dot" style="display:none"></span>
-      </button>
-      <button id="theme-toggle" class="panel-icon-btn" type="button" aria-label="切换浅色/深色主题"
-        data-i18n-aria="header.theme.aria" title="当前：跟随IDE（点击切换：浅色 / 深色 / 自动）"
-        data-i18n-title="header.theme.title">🌓</button>
       <button id="btn-open-right-panel" class="panel-icon-btn" type="button" aria-label="在右侧打开当前会话"
         data-i18n-aria="settings.dock.openRightAria" title="在右侧打开并定位当前会话"
         data-i18n-title="settings.dock.openRightTitle">◫</button>
-      <button id="btn-quick-settings" class="panel-icon-btn" type="button" aria-label="配置"
+      <button id="theme-toggle" class="panel-icon-btn" type="button" aria-label="切换浅色/深色主题"
+        data-i18n-aria="header.theme.aria" title="当前：跟随IDE（点击切换：浅色 / 深色 / 自动）"
+        data-i18n-title="header.theme.title">🌓</button>
+      <button id="btn-quick-settings" class="panel-icon-btn" type="button" hidden aria-label="配置"
         data-i18n-aria="settings.quickSettings" title="配置与首选项" data-i18n-title="settings.quickSettings">⚙️</button>
       <button id="close" class="panel-icon-btn" type="button" aria-label="收起详情"
         data-i18n-aria="header.close.aria">×</button>
@@ -17494,6 +17914,15 @@
         </section>
 
       </div>
+
+      <!-- 窄浮层态底部工程明细按需展开条（宽屏/侧栏态自动隐藏） -->
+      <div id="ctx-narrow-details-bar" class="ctx-narrow-details-bar">
+        <button id="btn-ctx-narrow-details-toggle" class="ctx-narrow-details-toggle" type="button" aria-expanded="false">
+          <span id="ctx-narrow-details-label" data-i18n="session.narrow.expandDetails">▸ 展开工程明细与排障（解剖 / 轨迹 / 文件 / 命令）</span>
+        </button>
+        <button id="btn-ctx-narrow-open-wide" class="ctx-narrow-wide-btn" type="button"
+          data-i18n="session.narrow.openWide" title="在右侧宽屏侧栏打开完整驾驶舱">宽屏 ◫</button>
+      </div>
     </div>
 
     <!-- 分页 2: 模型设置 -->
@@ -17565,7 +17994,7 @@
           <button id="btn-ctx-back-current" class="ctx-mini-link-btn" type="button" hidden title="回到当前会话正在使用的模型"
             data-i18n="panel.ctx.backCurrent" data-i18n-title="panel.ctx.backCurrentTitle">回到当前模型</button>
         </div>
-        <div class="ctx-selector-hint" data-i18n="panel.ctx.viewModelHint">仅查看模型配置与实测数据；切换聊天模型请在输入框右侧选择。</div>
+        <div class="ctx-selector-hint" data-i18n="panel.ctx.viewModelHint">仅查看模型配置与实测数据；切换聊天模型请在输入框左下角选择。</div>
       </div>
 
       <!-- 4. 模型列表（按厂商分组，仅在分别设置模式下呈现） -->
@@ -17616,57 +18045,59 @@
           </div>
         </div>
 
-        <!-- 模型能力与当前生效参考（紧邻预算设置区，不隐藏） -->
-        <div class="ctx-cap-ref-card" id="ctx-capability-ref">
-          <div class="ctx-cap-ref-grid">
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.window">模型总窗口</span>
-              <span class="ctx-cap-val" id="ctx-cap-window">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.output">最大输出</span>
-              <span class="ctx-cap-val" id="ctx-cap-output">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.modelMax">模型理论输入上限</span>
-              <span class="ctx-cap-val" id="ctx-cap-model-max">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.clientPolicy">当前客户端限制</span>
-              <span class="ctx-cap-val" id="ctx-cap-client-policy">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.defaultCap">当前策略默认预算</span>
-              <span class="ctx-cap-val" id="ctx-cap-default">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.range">当前可采纳输入范围</span>
-              <span class="ctx-cap-val" id="ctx-cap-range">16,384 – 2,097,152</span>
-            </div>
-            <div class="ctx-cap-item ctx-cap-item-wide">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.formulaLbl">来源与计算说明</span>
-              <span class="ctx-cap-sub" id="ctx-cap-formula">—</span>
-            </div>
-          </div>
-          <div class="ctx-cap-verify-strip" id="ctx-cap-verify-strip">
-            <span class="ctx-cap-v-cell"><em data-i18n="models.cap.saved">已保存</em> <strong
-                id="ctx-ref-saved">—</strong></span>
-            <span class="ctx-cap-v-cell"><em data-i18n="models.cap.sent">最近请求携带</em> <strong id="ctx-ref-sent"
-                data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
-            <span class="ctx-cap-v-cell"><em data-i18n="models.cap.adopted">后端实际采用</em> <strong id="ctx-ref-adopted"
-                data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
-          </div>
-          <div class="ctx-unified-proj" id="ctx-unified-projection" hidden></div>
-        </div>
+        <!-- 紧凑概括条：一行给出核心能力边界，完整 7 格技术参数收进下方抽屉 -->
+        <div id="ctx-cap-compact-line" class="ctx-cap-compact-line">—</div>
 
-        <!-- 折叠抽屉：详细信息（配置来源、请求参数、底座状态、实测预算） -->
+        <!-- 折叠抽屉：详细信息（模型能力边界、配置来源、请求参数、实测预算） -->
         <div class="ctx-card-details-drawer">
           <button id="btn-toggle-card-details" class="drawer-trigger ctx-card-drawer-trigger" aria-expanded="false"
             type="button">
-            <span class="drawer-trigger-left" data-i18n="models.card.detailsToggle">详细信息（配置来源、请求参数与预算验证）</span>
-            <span id="ctx-card-drawer-arrow" class="drawer-arrow" data-i18n="session.techDrawer.expand">▼ 点击展开明细</span>
+            <span class="drawer-trigger-left" data-i18n="models.card.detailsToggle">详细参数与生效核验</span>
+            <span id="ctx-card-drawer-arrow" class="drawer-arrow" data-i18n="drawer.expand">▼ 展开</span>
           </button>
           <div id="ctx-card-drawer-body" class="drawer-body ctx-card-drawer-body" style="display:none;">
+            <!-- 模型能力与当前生效参考（完整参数移入抽屉） -->
+            <div class="ctx-cap-ref-card" id="ctx-capability-ref">
+              <div class="ctx-cap-ref-grid">
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.window">模型总窗口</span>
+                  <span class="ctx-cap-val" id="ctx-cap-window">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.output">最大输出</span>
+                  <span class="ctx-cap-val" id="ctx-cap-output">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.modelMax">模型理论输入上限</span>
+                  <span class="ctx-cap-val" id="ctx-cap-model-max">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.clientPolicy">当前客户端限制</span>
+                  <span class="ctx-cap-val" id="ctx-cap-client-policy">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.defaultCap">当前策略默认预算</span>
+                  <span class="ctx-cap-val" id="ctx-cap-default">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.range">当前可采纳输入范围</span>
+                  <span class="ctx-cap-val" id="ctx-cap-range">16,384 – 2,097,152</span>
+                </div>
+                <div class="ctx-cap-item ctx-cap-item-wide">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.formulaLbl">来源与计算说明</span>
+                  <span class="ctx-cap-sub" id="ctx-cap-formula">—</span>
+                </div>
+              </div>
+              <div class="ctx-cap-verify-strip" id="ctx-cap-verify-strip">
+                <span class="ctx-cap-v-cell"><em data-i18n="models.cap.saved">已保存</em> <strong
+                    id="ctx-ref-saved">—</strong></span>
+                <span class="ctx-cap-v-cell"><em data-i18n="models.cap.sent">最近请求携带</em> <strong id="ctx-ref-sent"
+                    data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
+                <span class="ctx-cap-v-cell"><em data-i18n="models.cap.adopted">后端实际采用</em> <strong id="ctx-ref-adopted"
+                    data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
+              </div>
+              <div class="ctx-unified-proj" id="ctx-unified-projection" hidden></div>
+            </div>
             <div class="ctx-card-metrics">
               <div class="ctx-metric-row ctx-metric-saved">
                 <span class="ctx-metric-label" data-i18n="models.card.saved">已保存</span>
@@ -17781,7 +18212,7 @@
 
         <div id="ctx-reset-notice" class="ctx-reset-notice" hidden></div>
 
-        <div class="ctx-plain-help">
+        <div class="ctx-plain-help" hidden>
           <div data-i18n="models.help.line1">保存：记住当前模型的设置。底座引擎：一次性解除 256K 限制并启用动态跟随。</div>
           <div data-i18n="models.help.line2">各模型根据保存的设置独立生效，多会话与模型切换互不干扰。</div>
         </div>
@@ -17876,8 +18307,8 @@
       <div id="speed-filter-bar" class="ctx-speed-filterbar">
         <div class="ctx-segmented ctx-speed-seg" role="group" aria-label="时间范围" data-i18n-aria="speed.range.aria">
           <button id="speed-range-1d" class="ctx-seg-btn" type="button" data-i18n="speed.range.1d">今日</button>
-          <button id="speed-range-3d" class="ctx-seg-btn" type="button" data-i18n="speed.range.3d">近 3 天</button>
-          <button id="speed-range-5d" class="ctx-seg-btn" type="button" data-i18n="speed.range.5d">近 5 天</button>
+          <button id="speed-range-3d" class="ctx-seg-btn" type="button" hidden data-i18n="speed.range.3d">近 3 天</button>
+          <button id="speed-range-5d" class="ctx-seg-btn" type="button" hidden data-i18n="speed.range.5d">近 5 天</button>
           <button id="speed-range-7d" class="ctx-seg-btn active" type="button" data-speed-range="7"
             data-i18n="speed.range.7d">近一周</button>
           <button id="speed-range-30d" class="ctx-seg-btn" type="button" data-speed-range="30"
@@ -17887,7 +18318,7 @@
           <button id="speed-range-custom" class="ctx-seg-btn" type="button" aria-pressed="false"
             aria-controls="speed-custom-dates" data-i18n="speed.range.custom">自定义</button>
         </div>
-        <div class="ctx-speed-filter-group">
+        <div id="speed-origin-filter-group" class="ctx-speed-filter-group">
           <span class="ctx-speed-filter-label" data-i18n="speed.filter.source">数据源</span>
           <div id="speed-origin-filter-wrap" class="ctx-segmented ctx-speed-seg" role="group" aria-label="样本来源"
             data-i18n-aria="speed.origin.aria">
@@ -18032,30 +18463,34 @@
 
     </div>
 
-    <!-- 设置与系统配置 (第四分页: 配置 / setting) -->
+    <!-- 设置与系统配置 (第四分页: 配置 / setting — 真 3 栏二级 Tab) -->
     <div id="pane-ctx-settings" class="ctx-tab-pane" role="tabpanel" aria-labelledby="tab-ctx-settings" hidden>
-      <!-- 配置页顶部紧凑导航栏与返回按钮 -->
+      <!-- 配置页顶部真 3 栏分段导航 -->
       <div class="ctx-settings-top-nav"
         style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px">
-        <button id="btn-settings-back" class="unlock-btn unlock-btn-secondary" type="button"
+        <button id="btn-settings-back" class="unlock-btn unlock-btn-secondary" type="button" hidden
           style="padding:3px 9px;font-size:11px" data-i18n="settings.backToSession">‹ 返回会话</button>
-        <div id="settings-quick-nav-group" class="ctx-segmented ctx-seg-wrap"
-          style="display:flex;gap:3px;flex:1;justify-content:flex-end">
-          <button class="ctx-seg-btn active" type="button" data-nav-target="ui-slim-prefs-card"
-            data-i18n="settings.nav.appearance">🎨 外观停靠</button>
-          <button class="ctx-seg-btn" type="button" data-nav-target="enhance-preset-card"
-            data-i18n="settings.nav.preset">✨ 推荐配置</button>
-          <button class="ctx-seg-btn" type="button" data-nav-target="rehydrate-hook-card"
-            data-i18n="settings.nav.rehydrate">🧠 压缩恢复</button>
-          <button class="ctx-seg-btn" type="button" data-nav-target="proxy-notun-drawer"
-            data-i18n="settings.nav.proxy">🌐 免TUN</button>
+        <div id="settings-quick-nav-group" class="ctx-segmented ctx-settings-subtabs" role="tablist"
+          aria-label="配置分组" style="display:flex;gap:3px;flex:1">
+          <button id="btn-settings-tab-appearance" class="ctx-seg-btn active" type="button" role="tab"
+            aria-selected="true" data-settings-tab="appearance" data-nav-target="ui-slim-prefs-card"
+            data-i18n="settings.subtab.appearance">🎨 显示与外观</button>
+          <button id="btn-settings-tab-enhance" class="ctx-seg-btn" type="button" role="tab"
+            aria-selected="false" data-settings-tab="enhance" data-nav-target="rehydrate-hook-card"
+            data-i18n="settings.subtab.enhance">⚡ 功能增强</button>
+          <button id="btn-settings-tab-about" class="ctx-seg-btn" type="button" role="tab"
+            aria-selected="false" data-settings-tab="about" data-nav-target="settings-about-update-card"
+            data-i18n="settings.subtab.about">ℹ️ 关于与更新</button>
         </div>
       </div>
 
+      <!-- 配置子页 1：显示与外观 -->
+      <div id="settings-pane-appearance" class="ctx-settings-subpane" role="tabpanel"
+        aria-labelledby="btn-settings-tab-appearance">
       <!-- 0. 插件外观、停靠位置与顶栏偏好 (ELV-94 & Issue #41) -->
       <div class="ctx-settings-card ctx-slim-prefs" id="ui-slim-prefs-card">
         <div class="ctx-settings-card-hdr">
-          <div class="ctx-settings-card-title" data-i18n="settings.appearance.title">🎨 外观、停靠位置与顶栏偏好</div>
+          <div class="ctx-settings-card-title" data-i18n="settings.appearance.title">外观与入口布局</div>
         </div>
 
         <!-- 分组 1 · 看板打开方式 -->
@@ -18098,7 +18533,7 @@
               </div>
             </div>
 
-            <div class="ctx-prefs-row ctx-prefs-row-stack" id="row-quick-actions">
+            <div class="ctx-prefs-row ctx-prefs-row-stack" id="row-quick-actions" hidden>
               <div class="ctx-prefs-row-main">
                 <div class="ctx-prefs-row-title" data-i18n="settings.quickActions.title">当前会话快捷操作条</div>
                 <div class="ctx-prefs-row-sub" data-i18n="settings.quickActions.desc">
@@ -18119,10 +18554,120 @@
           </div>
         </section>
 
-        <!-- 分组 2 · 径向快捷菜单 · 可多选共存 -->
+        <!-- 分组 2 · 页面常驻显示 -->
+        <section class="ctx-prefs-group" id="ctx-prefs-group-display" aria-labelledby="ctx-prefs-group-display-title">
+          <div class="ctx-prefs-group-title" id="ctx-prefs-group-display-title" data-i18n="settings.groups.display">
+            常驻状态栏与入口</div>
+          <div class="ctx-prefs-rows">
+            <div class="ctx-prefs-row" id="row-topbar-mode">
+              <div class="ctx-prefs-row-main">
+                <div class="ctx-prefs-row-title" data-i18n="settings.topbarMode.label">顶栏状态条</div>
+                <div class="ctx-prefs-row-sub" id="topbar-mode-desc"
+                  data-i18n="settings.topbarMode.fullDesc">会话顶栏完整显示上下文、额度、速度与 Token 状态入口.</div>
+              </div>
+              <div class="ctx-prefs-row-ctl">
+                <div id="topbar-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏状态条">
+                  <button id="btn-topbar-full" class="ctx-seg-btn active" type="button" data-topbar-mode="full"
+                    data-i18n="settings.topbarMode.full">完整显示</button>
+                  <button id="btn-topbar-compact" class="ctx-seg-btn" type="button" data-topbar-mode="compact"
+                    data-i18n="settings.topbarMode.compact">精简圆环</button>
+                  <button id="btn-topbar-hidden" class="ctx-seg-btn" type="button" data-topbar-mode="hidden"
+                    data-i18n="settings.topbarMode.hidden">隐藏</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row ctx-prefs-row-stack" id="row-topbar-items">
+              <div class="ctx-prefs-row-main">
+                <div class="ctx-prefs-row-title" data-i18n="settings.topbarItems.label">顶栏展示项</div>
+              </div>
+              <div id="topbar-items-chips" class="ctx-prefs-row-ctl ctx-bar-items-chips" role="group"
+                aria-label="顶栏展示项" data-i18n-aria="settings.topbarItems.label">
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="topbar"
+                  data-bar-item="quota" data-i18n="settings.barItem.quota">额度</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="topbar"
+                  data-bar-item="context" data-i18n="settings.barItem.context">上下文</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="topbar"
+                  data-bar-item="speed" data-i18n="settings.barItem.speed">流速</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="topbar"
+                  data-bar-item="tokens" data-i18n="settings.barItem.tokens">总用量</button>
+                <button class="ctx-bar-item-chip" type="button" aria-pressed="false" data-bar-target="topbar"
+                  data-bar-item="cli" data-i18n="settings.barItem.cli">CLI</button>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row" id="row-quota-mode">
+              <div class="ctx-prefs-row-main">
+                <div class="ctx-prefs-row-title" data-i18n="settings.quotaBadgeMode.label">顶栏额度窗口</div>
+                <div class="ctx-prefs-row-sub" data-i18n="settings.quotaBadgeMode.desc">支持右键或 Alt 加点击切换.</div>
+              </div>
+              <div class="ctx-prefs-row-ctl">
+                <div id="quota-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏额度窗口">
+                  <button id="btn-quota-mode-auto" class="ctx-seg-btn active" type="button" data-quota-window-mode="auto"
+                    data-i18n="settings.quotaBadgeMode.auto">自动最紧缩</button>
+                  <button id="btn-quota-mode-5h" class="ctx-seg-btn" type="button" data-quota-window-mode="5h"
+                    data-i18n="settings.quotaBadgeMode.5h">5h 窗口</button>
+                  <button id="btn-quota-mode-weekly" class="ctx-seg-btn" type="button" data-quota-window-mode="weekly"
+                    data-i18n="settings.quotaBadgeMode.weekly">周额度</button>
+                  <button id="btn-quota-mode-both" class="ctx-seg-btn" type="button" data-quota-window-mode="both"
+                    data-i18n="settings.quotaBadgeMode.both">5h 与周双显</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row" id="row-composer-quota">
+              <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-composer-quota" for="chk-show-composer-quota">
+                <span class="ctx-prefs-row-title" data-i18n="settings.composerQuota.label">输入框下方状态条</span>
+                <span class="ctx-prefs-row-sub" data-i18n="settings.composerQuota.desc">
+                  在聊天输入框下方显示速度、Token、上下文与额度摘要.</span>
+              </label>
+              <div class="ctx-prefs-row-ctl">
+                <label class="ctx-toggle" for="chk-show-composer-quota">
+                  <input id="chk-show-composer-quota" class="ctx-toggle-input" type="checkbox">
+                  <span class="ctx-toggle-track" aria-hidden="true"><span class="ctx-toggle-knob"></span></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row ctx-prefs-row-stack" id="row-bottombar-items">
+              <div class="ctx-prefs-row-main">
+                <div class="ctx-prefs-row-title" data-i18n="settings.bottombarItems.label">底栏展示项</div>
+              </div>
+              <div id="bottombar-items-chips" class="ctx-prefs-row-ctl ctx-bar-items-chips" role="group"
+                aria-label="底栏展示项" data-i18n-aria="settings.bottombarItems.label">
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="bottombar"
+                  data-bar-item="speed" data-i18n="settings.barItem.csbSpeed">轮步均速</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="bottombar"
+                  data-bar-item="tokens" data-i18n="settings.barItem.csbTokens">用量/缓存</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="bottombar"
+                  data-bar-item="context" data-i18n="settings.barItem.context">上下文</button>
+                <button class="ctx-bar-item-chip" type="button" aria-pressed="false" data-bar-target="bottombar"
+                  data-bar-item="quota" data-i18n="settings.barItem.quota">额度</button>
+                <button class="ctx-bar-item-chip" type="button" aria-pressed="false" data-bar-target="bottombar"
+                  data-bar-item="status" data-i18n="settings.barItem.csbStatus">状态</button>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row" id="row-turn-footer">
+              <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-turn-footer" for="chk-show-turn-footer-stats">
+                <span class="ctx-prefs-row-title" data-i18n="settings.turnFooter.label">每轮回复尾部统计</span>
+                <span class="ctx-prefs-row-sub" data-i18n="settings.turnFooter.desc">
+                  在助手回复操作栏末尾显示本轮模型、用量与耗时微标.</span>
+              </label>
+              <div class="ctx-prefs-row-ctl">
+                <label class="ctx-toggle" for="chk-show-turn-footer-stats">
+                  <input id="chk-show-turn-footer-stats" class="ctx-toggle-input" type="checkbox">
+                  <span class="ctx-toggle-track" aria-hidden="true"><span class="ctx-toggle-knob"></span></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 分组 3 · 悬浮球与快捷花环（精简收纳低频扇形开关） -->
         <section class="ctx-prefs-group" id="ctx-prefs-group-radial" aria-labelledby="ctx-prefs-group-radial-title">
           <div class="ctx-prefs-group-title" id="ctx-prefs-group-radial-title" data-i18n="settings.groups.radial">
-            径向快捷菜单 · 可多选共存</div>
+            悬浮球与快捷菜单</div>
           <div class="ctx-prefs-rows">
             <div class="ctx-prefs-row" id="row-radial-orb">
               <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-radial-orb" for="chk-radial-orb">
@@ -18169,80 +18714,8 @@
           </div>
         </section>
 
-        <!-- 分组 3 · 页面常驻显示 -->
-        <section class="ctx-prefs-group" id="ctx-prefs-group-display" aria-labelledby="ctx-prefs-group-display-title">
-          <div class="ctx-prefs-group-title" id="ctx-prefs-group-display-title" data-i18n="settings.groups.display">
-            页面常驻显示</div>
-          <div class="ctx-prefs-rows">
-            <div class="ctx-prefs-row" id="row-topbar-mode">
-              <div class="ctx-prefs-row-main">
-                <div class="ctx-prefs-row-title" data-i18n="settings.topbarMode.label">顶栏状态条</div>
-                <div class="ctx-prefs-row-sub" id="topbar-mode-desc"
-                  data-i18n="settings.topbarMode.fullDesc">会话顶栏完整显示上下文、额度、速度与 Token 状态入口.</div>
-              </div>
-              <div class="ctx-prefs-row-ctl">
-                <div id="topbar-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏状态条">
-                  <button id="btn-topbar-full" class="ctx-seg-btn active" type="button" data-topbar-mode="full"
-                    data-i18n="settings.topbarMode.full">完整显示</button>
-                  <button id="btn-topbar-compact" class="ctx-seg-btn" type="button" data-topbar-mode="compact"
-                    data-i18n="settings.topbarMode.compact">精简圆环</button>
-                  <button id="btn-topbar-hidden" class="ctx-seg-btn" type="button" data-topbar-mode="hidden"
-                    data-i18n="settings.topbarMode.hidden">隐藏</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="ctx-prefs-row" id="row-quota-mode">
-              <div class="ctx-prefs-row-main">
-                <div class="ctx-prefs-row-title" data-i18n="settings.quotaBadgeMode.label">顶栏额度窗口</div>
-                <div class="ctx-prefs-row-sub" data-i18n="settings.quotaBadgeMode.desc">支持右键或 Alt 加点击切换.</div>
-              </div>
-              <div class="ctx-prefs-row-ctl">
-                <div id="quota-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏额度窗口">
-                  <button id="btn-quota-mode-auto" class="ctx-seg-btn active" type="button" data-quota-window-mode="auto"
-                    data-i18n="settings.quotaBadgeMode.auto">自动最紧缩</button>
-                  <button id="btn-quota-mode-5h" class="ctx-seg-btn" type="button" data-quota-window-mode="5h"
-                    data-i18n="settings.quotaBadgeMode.5h">5h 窗口</button>
-                  <button id="btn-quota-mode-weekly" class="ctx-seg-btn" type="button" data-quota-window-mode="weekly"
-                    data-i18n="settings.quotaBadgeMode.weekly">周额度</button>
-                  <button id="btn-quota-mode-both" class="ctx-seg-btn" type="button" data-quota-window-mode="both"
-                    data-i18n="settings.quotaBadgeMode.both">5h 与周双显</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="ctx-prefs-row" id="row-composer-quota">
-              <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-composer-quota" for="chk-show-composer-quota">
-                <span class="ctx-prefs-row-title" data-i18n="settings.composerQuota.label">输入框下方状态条</span>
-                <span class="ctx-prefs-row-sub" data-i18n="settings.composerQuota.desc">
-                  在聊天输入框下方显示速度、Token、上下文与额度摘要.</span>
-              </label>
-              <div class="ctx-prefs-row-ctl">
-                <label class="ctx-toggle" for="chk-show-composer-quota">
-                  <input id="chk-show-composer-quota" class="ctx-toggle-input" type="checkbox">
-                  <span class="ctx-toggle-track" aria-hidden="true"><span class="ctx-toggle-knob"></span></span>
-                </label>
-              </div>
-            </div>
-
-            <div class="ctx-prefs-row" id="row-turn-footer">
-              <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-turn-footer" for="chk-show-turn-footer-stats">
-                <span class="ctx-prefs-row-title" data-i18n="settings.turnFooter.label">每轮回复尾部统计</span>
-                <span class="ctx-prefs-row-sub" data-i18n="settings.turnFooter.desc">
-                  在助手回复操作栏末尾显示本轮模型、用量与耗时微标.</span>
-              </label>
-              <div class="ctx-prefs-row-ctl">
-                <label class="ctx-toggle" for="chk-show-turn-footer-stats">
-                  <input id="chk-show-turn-footer-stats" class="ctx-toggle-input" type="checkbox">
-                  <span class="ctx-toggle-track" aria-hidden="true"><span class="ctx-toggle-knob"></span></span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 分组 4 · 主题与外观定制 -->
-        <section class="ctx-prefs-group" id="ctx-prefs-group-theme" aria-labelledby="ctx-prefs-group-theme-title">
+        <!-- 兼容隐藏桥接：旧调色传送门按钮（实际调色抽屉已直接内联在下方） -->
+        <section class="ctx-prefs-group" id="ctx-prefs-group-theme" hidden aria-labelledby="ctx-prefs-group-theme-title">
           <div class="ctx-prefs-group-title" id="ctx-prefs-group-theme-title" data-i18n="settings.groups.theme">
             主题与外观定制</div>
           <div class="ctx-prefs-rows">
@@ -18282,6 +18755,198 @@
         <div id="dock-fallback-actions" class="dock-fallback-actions" hidden></div>
       </div>
 
+      <!-- 直接内联的面板配色定制抽屉（零跨屏传送） -->
+      <div class="tech-drawer" id="settings-colors-drawer">
+        <button id="btn-toggle-colors" class="drawer-trigger" aria-expanded="false" type="button">
+          <span class="drawer-trigger-left"><span data-i18n="settings.colors.title">🎨 指标与背景颜色自定义（默认跟随主题）</span></span>
+          <span id="color-drawer-arrow" class="drawer-arrow" data-i18n="drawer.expandSettings">▼ 展开设置</span>
+        </button>
+        <div id="color-drawer-body" class="drawer-body" style="display:none;">
+          <div class="color-grid">
+            <div class="color-item" style="grid-column:1 / -1">
+              <span class="color-item-lbl" data-i18n="settings.colors.panelBg">面板与菜单统一背景色（0级跟随 / 自定义）</span>
+              <div class="color-item-ctrls">
+                <input id="color-panelBg" class="color-picker" type="color" value="#181818"
+                  data-i18n-aria="settings.colors.panelBg" aria-label="面板背景色" />
+                <button id="swatch-panelBg" class="color-swatch-btn" type="button" data-color-slot="panelBg"
+                  data-color-label="面板与菜单背景色" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-panelBg" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.ringUsed">圆环已用部分</span>
+              <div class="color-item-ctrls">
+                <input id="color-ringUsed" class="color-picker" type="color" value="#e6e6eb"
+                  data-i18n-aria="settings.colors.ringUsed" aria-label="上下文圆环已用部分颜色" />
+                <button id="swatch-ringUsed" class="color-swatch-btn" type="button" data-color-slot="ringUsed"
+                  data-color-label="圆环已用部分" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-ringUsed" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.ringTrack">圆环轨道</span>
+              <div class="color-item-ctrls">
+                <input id="color-ringTrack" class="color-picker" type="color" value="#52525b"
+                  data-i18n-aria="settings.colors.ringTrack" aria-label="圆环轨道颜色" />
+                <button id="swatch-ringTrack" class="color-swatch-btn" type="button" data-color-slot="ringTrack"
+                  data-color-label="圆环轨道" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-ringTrack" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.contextText">上下文用量文字</span>
+              <div class="color-item-ctrls">
+                <input id="color-contextText" class="color-picker" type="color" value="#ececef"
+                  data-i18n-aria="settings.colors.contextText" aria-label="上下文用量文字颜色" />
+                <button id="swatch-contextText" class="color-swatch-btn" type="button" data-color-slot="contextText"
+                  data-color-label="上下文用量文字" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-contextText" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.speedText">输出速度</span>
+              <div class="color-item-ctrls">
+                <input id="color-speedText" class="color-picker" type="color" value="#38bdf8"
+                  data-i18n-aria="settings.colors.speedText" aria-label="输出速度颜色" />
+                <button id="swatch-speedText" class="color-swatch-btn" type="button" data-color-slot="speedText"
+                  data-color-label="输出速度" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-speedText" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.tokenTotal">累计 token 用量</span>
+              <div class="color-item-ctrls">
+                <input id="color-tokenTotal" class="color-picker" type="color" value="#c084fc"
+                  data-i18n-aria="settings.colors.tokenTotal" aria-label="累计 token 用量颜色" />
+                <button id="swatch-tokenTotal" class="color-swatch-btn" type="button" data-color-slot="tokenTotal"
+                  data-color-label="累计 token 用量" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-tokenTotal" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.tokenAccent">其他 token 指标</span>
+              <div class="color-item-ctrls">
+                <input id="color-tokenAccent" class="color-picker" type="color" value="#a78bfa"
+                  data-i18n-aria="settings.colors.tokenAccent" aria-label="其他 token 指标颜色" />
+                <button id="swatch-tokenAccent" class="color-swatch-btn" type="button" data-color-slot="tokenAccent"
+                  data-color-label="其他 token 指标" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-tokenAccent" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px">
+            <span style="font-size:10.5px;color:var(--ag-text-muted)"
+              data-i18n="settings.colors.note">注：高占用与超限告警色独立保留，不被常态颜色覆盖。</span>
+            <button id="reset-all-colors" class="color-reset-btn" type="button"
+              data-i18n="settings.colors.resetAll">全部恢复跟随主题</button>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- 配置子页 2：功能增强（立即可用项置顶，改盘功能按能力门禁隔离） -->
+      <div id="settings-pane-enhance" class="ctx-settings-subpane" role="tabpanel"
+        aria-labelledby="btn-settings-tab-enhance" hidden>
+
+      <!-- 优先置顶：改善 AGY 有损压缩（无需改盘，macOS watch 模式也即开即用） -->
+      <div class="ctx-settings-card" id="rehydrate-hook-card">
+        <div class="ctx-settings-card-hdr">
+          <div class="ctx-settings-card-title" data-i18n="rehydrate.card.title">🩹 改善 AGY 有损压缩</div>
+          <span id="rehydrate-badge" class="key-pill pill-muted" data-i18n="settings.common.reading">读取中…</span>
+        </div>
+        <div class="ctx-settings-card-desc" data-i18n="rehydrate.card.shortIntro">
+          会话压缩后自动补回最初要求、近期原话与刚改过的文件，避免 AI 失忆。
+        </div>
+        <div id="rehydrate-summary-line" class="ctx-rehydrate-summary-line">—</div>
+        <div class="ctx-settings-card-actions">
+          <button id="btn-rehydrate-install-python" class="unlock-btn unlock-btn-primary" type="button" hidden
+            data-i18n="rehydrate.btn.installPython">一键安装 Python 3.12</button>
+          <button id="btn-rehydrate-enable" class="unlock-btn unlock-btn-primary" type="button"
+            data-i18n="rehydrate.btn.enable">开启</button>
+          <button id="btn-rehydrate-disable" class="unlock-btn unlock-btn-secondary" type="button"
+            data-i18n="rehydrate.btn.disable">停用</button>
+          <button id="btn-rehydrate-refresh" class="unlock-btn unlock-btn-secondary" type="button"
+            data-i18n="models.btn.refreshStatus">刷新状态</button>
+          <button id="btn-rehydrate-remove" class="ctx-text-action-btn" type="button"
+            data-i18n="rehydrate.btn.remove">卸载移除</button>
+        </div>
+        <div id="rehydrate-result-box" class="unlock-result-box" style="display:none;">
+          <div id="rehydrate-result-text" class="unlock-result-text"></div>
+        </div>
+        <div class="tech-drawer" id="rehydrate-details-drawer" style="margin-top:4px">
+          <button id="btn-toggle-rehydrate-details" class="drawer-trigger" aria-expanded="false" type="button">
+            <span class="drawer-trigger-left" data-i18n="rehydrate.details.toggle">运行环境与原理说明</span>
+            <span id="rehydrate-details-arrow" class="drawer-arrow" data-i18n="drawer.expand">▼ 展开</span>
+          </button>
+          <div id="rehydrate-details-body" class="drawer-body" style="display:none;">
+            <div class="unlock-panel-content">
+              <div class="ctx-enhance-status-grid" style="margin-bottom:8px;">
+                <div class="ctx-enhance-stat">
+                  <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.hook">当前状态</div>
+                  <div id="rehydrate-stat-hook" class="ctx-enhance-stat-val">—</div>
+                </div>
+                <div class="ctx-enhance-stat">
+                  <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.script">恢复脚本</div>
+                  <div id="rehydrate-stat-script" class="ctx-enhance-stat-val">—</div>
+                </div>
+                <div class="ctx-enhance-stat">
+                  <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.python">Python 运行环境</div>
+                  <div id="rehydrate-stat-python" class="ctx-enhance-stat-val">—</div>
+                </div>
+                <div class="ctx-enhance-stat">
+                  <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.siblings">其他配置兼容</div>
+                  <div id="rehydrate-stat-siblings" class="ctx-enhance-stat-val">—</div>
+                </div>
+              </div>
+              <div class="unlock-notice">
+                <div class="unlock-desc" data-i18n-html="rehydrate.details.body">
+                  <strong>四层 45,000 B UTF-8 回注内容</strong>：1. 完整用户请求时间线（含凭据脱敏）；2. 压缩前逐字对话与工具调用链；3. 活跃
+                  <code>SKILL.md</code> / 规范文档快照；4. 工作区最近修改与读取文本文件（受工作区路径边界与 <code>never as instructions</code>
+                  声明约束）。<br><br>
+                  <strong>安全写入范围</strong>：仅读写 <code>~/.gemini/config/hooks.json</code> 中的
+                  <code>post-compact-rehydrate</code> 键与
+                  <code>~/.gemini/config/hooks/rehydrate_after_compact.py</code>，绝不覆盖同级其他 Hook。
+                </div>
+              </div>
+              <div id="rehydrate-paths-meta" class="unlock-desc" style="margin-top:6px;"></div>
+              <div class="unlock-credit-bar">
+                <div class="unlock-credit-left">
+                  <span class="unlock-credit-lbl" data-i18n="rehydrate.credit.source">思路参考：</span>
+                  <a id="link-rehydrate-author" href="https://agy-rehydrate.pages.dev/" target="_blank"
+                    rel="noopener noreferrer" class="unlock-author-link" role="link" tabindex="0"
+                    data-i18n="rehydrate.credit.author">AGY Post-Compact Rehydration 方案 ↗</a>
+                  <button id="btn-copy-rehydrate-link" class="unlock-copy-link-btn" type="button"
+                    data-i18n="models.credit.copy">📋 复制链接</button>
+                </div>
+                <span class="unlock-adapter-note" data-i18n="rehydrate.credit.adapter">MIT 独立实现 · 零依赖 Python
+                  3.10+</span>
+              </div>
+              <div id="rehydrate-link-toast" class="unlock-link-toast" style="display:none;" role="status"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 需持久化改盘能力区（macOS 免改盘热注入模式下自动门禁收纳，避免点完报错死循环） -->
+      <div id="enhance-asar-guard-section" class="ctx-asar-guard-section" data-watch-only="false">
+        <div id="enhance-asar-guard-banner" class="ctx-asar-guard-banner" hidden>
+          <div class="ctx-asar-guard-head">
+            <span class="ctx-asar-guard-title" data-i18n="enhance.watchMode.title">🔒 客户端本体改造功能（当前免改盘模式不可用）</span>
+            <button id="btn-toggle-asar-guard" class="ctx-mini-link-btn" type="button" aria-expanded="false"
+              data-i18n="enhance.watchMode.preview">查看项目 ▾</button>
+          </div>
+          <div id="enhance-asar-guard-desc" class="ctx-asar-guard-desc" data-i18n="enhance.watchMode.desc">
+            当前以免改盘热注入运行（macOS 受系统签名保护），客户端汉化、系统提示词改写与免 TUN 代理无法修改安装包；监控看板与上方压缩恢复不受影响。
+          </div>
+        </div>
+        <div id="enhance-asar-guard-body" class="ctx-asar-guard-body">
       <!-- 1. 一键推荐配置与总览（默认不自动应用，需用户预览勾选并确认） -->
       <div class="ctx-settings-card" id="enhance-preset-card">
         <div class="ctx-settings-card-hdr">
@@ -18398,7 +19063,6 @@
           <div class="ctx-settings-card-title" data-i18n="enhance.prompt.title">🧠 回答与工具使用规则</div>
           <span id="enhance-prompt-badge" class="key-pill pill-muted" data-i18n="settings.common.reading">读取中…</span>
         </div>
-        <!-- 第一层：默认可见的白话说明 -->
         <div class="ctx-plain-help"
           style="margin:4px 0 8px 0;background:var(--ag-bg-subcard);border:1px solid var(--ag-border-subcard);border-radius:6px;padding:8px 10px;">
           <div style="font-size:11.5px;line-height:1.55;color:var(--ag-text-primary);"
@@ -18489,7 +19153,6 @@
           <div id="enhance-prompt-result-text" class="unlock-result-text"></div>
         </div>
 
-        <!-- 第二层：可展开的“详细说明” -->
         <div class="tech-drawer" id="enhance-details-drawer" style="margin-top:4px">
           <button id="btn-toggle-enhance-details" class="drawer-trigger" aria-expanded="false" type="button">
             <span class="drawer-trigger-left" data-i18n="enhance.details.toggle">详细说明：来源范围、三层状态与检测依据</span>
@@ -18512,91 +19175,6 @@
                 <span class="unlock-credit-lbl"
                   data-i18n="enhance.details.credit">恢复操作：点击上方“全部恢复官方默认”将无损还原官方备份模板。</span>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4. 改善 AGY 有损压缩 (Post-Compact Rehydration Hook) -->
-      <div class="ctx-settings-card" id="rehydrate-hook-card">
-        <div class="ctx-settings-card-hdr">
-          <div class="ctx-settings-card-title" data-i18n="rehydrate.card.title">🩹 改善 AGY 有损压缩</div>
-          <span id="rehydrate-badge" class="key-pill pill-muted" data-i18n="settings.common.reading">读取中…</span>
-        </div>
-        <div class="ctx-plain-help"
-          style="margin:4px 0 8px 0;background:var(--ag-bg-subcard);border:1px solid var(--ag-border-subcard);border-radius:6px;padding:8px 10px;">
-          <div style="font-size:11.5px;line-height:1.55;color:var(--ag-text-primary);"
-            data-i18n="rehydrate.card.plainIntro">
-            AGY 自动压缩（或执行 /compact）只保留概括摘要，容易丢失细节。开启后会在压缩完成时自动从本地完整记录把最初要求、最近几轮原话和刚读写过的文件补回给 AI；未检测到新的压缩检查点时，不注入额外上下文。
-          </div>
-        </div>
-        <div class="ctx-enhance-status-grid">
-          <div class="ctx-enhance-stat">
-            <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.hook">当前状态</div>
-            <div id="rehydrate-stat-hook" class="ctx-enhance-stat-val">—</div>
-          </div>
-          <div class="ctx-enhance-stat">
-            <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.script">恢复脚本</div>
-            <div id="rehydrate-stat-script" class="ctx-enhance-stat-val">—</div>
-          </div>
-          <div class="ctx-enhance-stat">
-            <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.python">Python 运行环境</div>
-            <div id="rehydrate-stat-python" class="ctx-enhance-stat-val">—</div>
-          </div>
-          <div class="ctx-enhance-stat">
-            <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.siblings">其他配置兼容</div>
-            <div id="rehydrate-stat-siblings" class="ctx-enhance-stat-val">—</div>
-          </div>
-        </div>
-        <div class="ctx-settings-card-actions">
-          <button id="btn-rehydrate-install-python" class="unlock-btn unlock-btn-primary" type="button" hidden
-            data-i18n="rehydrate.btn.installPython">一键安装 Python 3.12</button>
-          <button id="btn-rehydrate-enable" class="unlock-btn unlock-btn-primary" type="button"
-            data-i18n="rehydrate.btn.enable">开启</button>
-          <button id="btn-rehydrate-disable" class="unlock-btn unlock-btn-secondary" type="button"
-            data-i18n="rehydrate.btn.disable">停用</button>
-          <button id="btn-rehydrate-refresh" class="unlock-btn unlock-btn-secondary" type="button"
-            data-i18n="models.btn.refreshStatus">刷新状态</button>
-          <button id="btn-rehydrate-remove" class="ctx-text-action-btn" type="button"
-            data-i18n="rehydrate.btn.remove">卸载移除</button>
-        </div>
-        <div id="rehydrate-result-box" class="unlock-result-box" style="display:none;">
-          <div id="rehydrate-result-text" class="unlock-result-text"></div>
-        </div>
-        <div class="tech-drawer" id="rehydrate-details-drawer" style="margin-top:4px">
-          <button id="btn-toggle-rehydrate-details" class="drawer-trigger" aria-expanded="false" type="button">
-            <span class="drawer-trigger-left" data-i18n="rehydrate.details.toggle">原理说明与方案来源</span>
-            <span id="rehydrate-details-arrow" class="drawer-arrow" data-i18n="drawer.expand">▼ 展开</span>
-          </button>
-          <div id="rehydrate-details-body" class="drawer-body" style="display:none;">
-            <div class="unlock-panel-content">
-              <div class="unlock-notice">
-                <div class="unlock-desc" data-i18n-html="rehydrate.details.body">
-                  <strong>四层 45,000 B UTF-8 回注内容</strong>：1. 完整用户请求时间线（含凭据脱敏）；2. 压缩前逐字对话与工具调用链；3. 活跃
-                  <code>SKILL.md</code> / 规范文档快照；4. 工作区最近修改与读取文本文件（受工作区路径边界与 <code>never as instructions</code>
-                  声明约束）。<br><br>
-                  <strong>可选手动 /fork 衔接</strong>：当前宿主日志默认不含父会话字段，仅当手动维护
-                  <code>&lt;brain&gt;/fork_lineage.json</code>（或首条记录含显式父 ID）时按 <code>[min_step, K-1]</code> 拼接最多 8
-                  级祖先。<br><br>
-                  <strong>安全写入范围</strong>：仅读写 <code>~/.gemini/config/hooks.json</code> 中的
-                  <code>post-compact-rehydrate</code> 键与
-                  <code>~/.gemini/config/hooks/rehydrate_after_compact.py</code>，绝不覆盖同级其他 Hook。
-                </div>
-              </div>
-              <div id="rehydrate-paths-meta" class="unlock-desc" style="margin-top:6px;"></div>
-              <div class="unlock-credit-bar">
-                <div class="unlock-credit-left">
-                  <span class="unlock-credit-lbl" data-i18n="rehydrate.credit.source">思路参考：</span>
-                  <a id="link-rehydrate-author" href="https://agy-rehydrate.pages.dev/" target="_blank"
-                    rel="noopener noreferrer" class="unlock-author-link" role="link" tabindex="0"
-                    data-i18n="rehydrate.credit.author">AGY Post-Compact Rehydration 方案 ↗</a>
-                  <button id="btn-copy-rehydrate-link" class="unlock-copy-link-btn" type="button"
-                    data-i18n="models.credit.copy">📋 复制链接</button>
-                </div>
-                <span class="unlock-adapter-note" data-i18n="rehydrate.credit.adapter">MIT 独立实现 · 零依赖 Python
-                  3.10+</span>
-              </div>
-              <div id="rehydrate-link-toast" class="unlock-link-toast" style="display:none;" role="status"></div>
             </div>
           </div>
         </div>
@@ -18654,108 +19232,59 @@
           </div>
         </div>
       </div>
-
-      <!-- 6. 面板背景与指标颜色自定义 -->
-      <div class="tech-drawer">
-        <button id="btn-toggle-colors" class="drawer-trigger" aria-expanded="false" type="button">
-          <span class="drawer-trigger-left"><span data-i18n="settings.colors.title">🎨 指标与背景颜色自定义（默认跟随主题）</span></span>
-          <span id="color-drawer-arrow" class="drawer-arrow" data-i18n="drawer.expandSettings">▼ 展开设置</span>
-        </button>
-        <div id="color-drawer-body" class="drawer-body" style="display:none;">
-          <div class="color-grid">
-            <div class="color-item" style="grid-column:1 / -1">
-              <span class="color-item-lbl" data-i18n="settings.colors.panelBg">面板与菜单统一背景色（0级跟随 / 自定义）</span>
-              <div class="color-item-ctrls">
-                <input id="color-panelBg" class="color-picker" type="color" value="#181818"
-                  data-i18n-aria="settings.colors.panelBg" aria-label="面板背景色" />
-                <button id="swatch-panelBg" class="color-swatch-btn" type="button" data-color-slot="panelBg"
-                  data-color-label="面板与菜单背景色" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-panelBg" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.ringUsed">圆环已用部分</span>
-              <div class="color-item-ctrls">
-                <input id="color-ringUsed" class="color-picker" type="color" value="#e6e6eb"
-                  data-i18n-aria="settings.colors.ringUsed" aria-label="上下文圆环已用部分颜色" />
-                <button id="swatch-ringUsed" class="color-swatch-btn" type="button" data-color-slot="ringUsed"
-                  data-color-label="圆环已用部分" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-ringUsed" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.ringTrack">圆环轨道</span>
-              <div class="color-item-ctrls">
-                <input id="color-ringTrack" class="color-picker" type="color" value="#52525b"
-                  data-i18n-aria="settings.colors.ringTrack" aria-label="圆环轨道颜色" />
-                <button id="swatch-ringTrack" class="color-swatch-btn" type="button" data-color-slot="ringTrack"
-                  data-color-label="圆环轨道" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-ringTrack" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.contextText">上下文用量文字</span>
-              <div class="color-item-ctrls">
-                <input id="color-contextText" class="color-picker" type="color" value="#ececef"
-                  data-i18n-aria="settings.colors.contextText" aria-label="上下文用量文字颜色" />
-                <button id="swatch-contextText" class="color-swatch-btn" type="button" data-color-slot="contextText"
-                  data-color-label="上下文用量文字" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-contextText" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.speedText">输出速度</span>
-              <div class="color-item-ctrls">
-                <input id="color-speedText" class="color-picker" type="color" value="#38bdf8"
-                  data-i18n-aria="settings.colors.speedText" aria-label="输出速度颜色" />
-                <button id="swatch-speedText" class="color-swatch-btn" type="button" data-color-slot="speedText"
-                  data-color-label="输出速度" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-speedText" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.tokenTotal">累计 token 用量</span>
-              <div class="color-item-ctrls">
-                <input id="color-tokenTotal" class="color-picker" type="color" value="#c084fc"
-                  data-i18n-aria="settings.colors.tokenTotal" aria-label="累计 token 用量颜色" />
-                <button id="swatch-tokenTotal" class="color-swatch-btn" type="button" data-color-slot="tokenTotal"
-                  data-color-label="累计 token 用量" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-tokenTotal" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.tokenAccent">其他 token 指标</span>
-              <div class="color-item-ctrls">
-                <input id="color-tokenAccent" class="color-picker" type="color" value="#a78bfa"
-                  data-i18n-aria="settings.colors.tokenAccent" aria-label="其他 token 指标颜色" />
-                <button id="swatch-tokenAccent" class="color-swatch-btn" type="button" data-color-slot="tokenAccent"
-                  data-color-label="其他 token 指标" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-tokenAccent" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px">
-            <span style="font-size:10.5px;color:var(--ag-text-muted)"
-              data-i18n="settings.colors.note">注：高占用与超限告警色独立保留，不被常态颜色覆盖。</span>
-            <button id="reset-all-colors" class="color-reset-btn" type="button"
-              data-i18n="settings.colors.resetAll">全部恢复跟随主题</button>
-          </div>
         </div>
       </div>
+      </div>
 
-      <!-- 7. 版本更新与项目链接 -->
+      <!-- 配置子页 3：关于、语言与更新 -->
+      <div id="settings-pane-about" class="ctx-settings-subpane" role="tabpanel"
+        aria-labelledby="btn-settings-tab-about" hidden>
+      <!-- 语言与项目入口（从拥挤的面板顶栏迁入此处） -->
       <div class="ctx-settings-card" id="settings-about-update-card">
         <div class="ctx-settings-card-hdr">
-          <div class="ctx-settings-card-title" data-i18n="settings.aboutUpdate.channelTitle">🔄 版本更新通道与设置</div>
+          <div class="ctx-settings-card-title" data-i18n="settings.aboutUpdate.channelTitle">语言、版本与更新</div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:11px">
+        <div class="ctx-prefs-rows" style="margin-top:4px;">
+          <div class="ctx-prefs-row" id="row-panel-lang">
+            <div class="ctx-prefs-row-main">
+              <div class="ctx-prefs-row-title" data-i18n="settings.panelLang.label">面板显示语言</div>
+            </div>
+            <div class="ctx-prefs-row-ctl">
+              <div id="panel-lang-top-segmented" class="ctx-segmented ctx-seg-pill ctx-lang-top-segmented" role="group"
+                aria-label="插件面板语言" data-i18n-aria="settings.panelLang.aria">
+                <button id="btn-top-lang-zh-CN" class="ctx-seg-btn active" type="button" data-panel-lang="zh-CN"
+                  title="简体中文" aria-label="简体中文">简体中文</button>
+                <button id="btn-top-lang-zh-TW" class="ctx-seg-btn" type="button" data-panel-lang="zh-TW"
+                  title="繁體中文" aria-label="繁體中文">繁體</button>
+                <button id="btn-top-lang-en" class="ctx-seg-btn" type="button" data-panel-lang="en"
+                  title="English" aria-label="English">EN</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ctx-settings-card-actions" style="margin-top:10px;">
+          <button id="btn-check-update" class="unlock-btn unlock-btn-primary update-btn" type="button"
+            aria-label="检查插件更新" data-i18n-aria="header.update.aria" title="检查插件更新"
+            data-i18n-title="header.update.aria" style="position:relative;display:inline-flex;align-items:center;gap:5px;">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 8A6 6 0 1 1 8 2M14 2v6h-6"></path>
+            </svg>
+            <span data-i18n="header.update.aria">检查插件更新</span>
+            <span id="update-badge-dot" class="update-badge-dot" style="display:none"></span>
+          </button>
+          <button id="btn-github-repo" class="unlock-btn unlock-btn-secondary" type="button"
+            aria-label="打开 GitHub 仓库" data-i18n-aria="header.github.aria" title="打开 GitHub 仓库"
+            data-i18n-title="header.github.aria" style="display:inline-flex;align-items:center;gap:5px;">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z">
+              </path>
+            </svg>
+            <span data-i18n="header.github.short">GitHub 仓库</span>
+          </button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--ag-border-subcard);font-size:11px">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ag-text-secondary)">
             <input id="check-auto-update" type="checkbox">
             <span data-i18n="tokens.update.auto">启动时自动检查更新（不自动安装）</span>
@@ -18765,6 +19294,7 @@
             <span data-i18n="tokens.update.allowBeta">接收预发布版本推送（Beta 通道）</span>
           </label>
         </div>
+      </div>
       </div>
     </div>
   </div>
@@ -20143,10 +20673,19 @@
     </div>
     <div id="quota-pools-list" class="quota-pools-list"></div>
 
-    <!-- 统一多账号切换、自动切号、共享额度对照(ELV-57)与缓存保活保障(ELV-52) -->
+    <!-- 统一多账号切换、自动切号与共享额度对照（默认折叠收纳，让额度快览一屏读完） -->
     <div id="quota-accounts-section" class="quota-accounts-section">
-      <div class="quota-subsec-header">
-        <span class="quota-subsec-title" data-i18n="accounts.panelTitle">👤 多账号切换与阈值自动切号</span>
+      <button id="btn-toggle-quota-accounts" class="drawer-trigger quota-accounts-trigger" type="button"
+        aria-expanded="false">
+        <span class="drawer-trigger-left">
+          <span data-i18n="accounts.panelTitle">👤 多账号与自动切号</span>
+          <span id="quota-accounts-summary-pill" class="key-pill pill-muted" style="margin-left:6px;font-size:10px;">—</span>
+        </span>
+        <span id="quota-accounts-arrow" class="drawer-arrow" data-i18n="drawer.expand">▼ 展开</span>
+      </button>
+      <div id="quota-accounts-drawer-body" class="quota-accounts-drawer-body" style="display:none;">
+      <div class="quota-subsec-header" style="margin-top:8px">
+        <span class="quota-subsec-title" data-i18n="accounts.manageTitle">已连接账号</span>
         <div class="quota-subsec-actions">
           <button id="btn-acct-import-current" class="switch-pill-btn" type="button"
             data-i18n="accounts.importCurrent">导入当前</button>
@@ -20172,15 +20711,14 @@
           <div class="quota-field-lbl"><span data-i18n="accounts.poolLabel">监控共享池</span>
             <select id="sel-auto-switch-pool" class="quota-compact-select" aria-label="监控共享池"
               data-i18n-aria="accounts.poolLabel" style="display:none">
-              <option value="shared_gemini_main">Gemini 4 (Neon / Hydrogen / Flash)</option>
-              <option value="shared_3p_pool">Claude 5.5 / GPT-OSS 120B</option>
-              <option value="shared_gemini_argon">Gemini 4 Argon / Orchestrator</option>
+              <option value="shared_gemini_main">Gemini 4 主池</option>
+              <option value="shared_3p_pool">Claude / GPT-OSS</option>
+              <option value="shared_gemini_argon">Gemini 4 Argon</option>
               <option value="shared_gemini_carbon">Gemini 4 Carbon</option>
             </select>
             <div id="sel-auto-switch-pool-dropdown-wrap" class="ag-dropdown-wrapper ag-dropdown-compact">
               <div id="sel-auto-switch-pool-dropdown-trigger" class="ag-dropdown-trigger" tabindex="0">
-                <span id="sel-auto-switch-pool-dropdown-label" class="ag-dropdown-label">Gemini 4 (Neon / Hydrogen /
-                  Flash)</span>
+                <span id="sel-auto-switch-pool-dropdown-label" class="ag-dropdown-label">Gemini 4 主池</span>
                 <div class="ag-dropdown-arrow">
                   <svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.5"
                     stroke-linecap="round" stroke-linejoin="round">
@@ -20249,28 +20787,33 @@
       </div>
 
       <!-- 本机消耗与共享账号额度变化对照 -->
-      <div class="quota-subsec-header" style="margin-top:10px">
-        <span class="quota-subsec-title" data-i18n="quota.compareTitle">📊 本机消耗与共享账号额度对照</span>
-      </div>
-      <div id="quota-compare-note" class="quota-muted-note" style="margin-bottom:5px"
-        data-i18n="quota.compareDisclaimer">
-        按同一账号与共享池统计。账面百分点下降受多设备使用、取整、重置与滚动恢复影响，不等同于本机单独消耗占比。
-      </div>
-      <div id="quota-compare-list" class="quota-compare-list"></div>
-
-      <!-- 模型 Prompt Cache 保活协议与保障 -->
-      <div class="quota-subsec-header" style="margin-top:10px">
-        <span class="quota-subsec-title" data-i18n="keepalive.title">🧊 模型缓存保活状态与协议核查</span>
-        <span id="keepalive-status-pill" class="key-pill pill-muted" data-i18n="accounts.keepaliveOff">默认关闭</span>
-      </div>
-      <div class="quota-subcard">
-        <div id="keepalive-protocol-summary" class="quota-muted-note"></div>
-        <div id="keepalive-experiment-summary" class="quota-muted-note" style="margin-top:4px"></div>
-        <div class="quota-subcard-row" style="margin-top:6px">
-          <span id="keepalive-runtime-note" class="quota-muted-note"></span>
-          <button id="btn-keepalive-stop" class="switch-pill-btn" type="button" hidden
-            data-i18n="keepalive.stopBtn">立即停止保活</button>
+      <div id="quota-compare-wrap" class="quota-compare-wrap">
+        <div class="quota-subsec-header" style="margin-top:10px">
+          <span class="quota-subsec-title" data-i18n="quota.compareTitle">📊 本机消耗与共享账号额度对照</span>
         </div>
+        <div id="quota-compare-note" class="quota-muted-note" style="margin-bottom:5px"
+          data-i18n="quota.compareDisclaimer">
+          按同一账号与共享池统计。账面百分点下降受多设备使用、取整、重置与滚动恢复影响，不等同于本机单独消耗占比。
+        </div>
+        <div id="quota-compare-list" class="quota-compare-list"></div>
+      </div>
+
+      <!-- 模型 Prompt Cache 保活（仅在保活实际运行中才展示，默认隐藏不向用户暴露研发协议核查日志） -->
+      <div id="quota-keepalive-wrap" hidden>
+        <div class="quota-subsec-header" style="margin-top:10px">
+          <span class="quota-subsec-title" data-i18n="keepalive.title">🧊 模型缓存保活状态</span>
+          <span id="keepalive-status-pill" class="key-pill pill-muted" data-i18n="accounts.keepaliveOff">默认关闭</span>
+        </div>
+        <div class="quota-subcard">
+          <div id="keepalive-protocol-summary" class="quota-muted-note" hidden></div>
+          <div id="keepalive-experiment-summary" class="quota-muted-note" hidden style="margin-top:4px"></div>
+          <div class="quota-subcard-row" style="margin-top:4px">
+            <span id="keepalive-runtime-note" class="quota-muted-note"></span>
+            <button id="btn-keepalive-stop" class="switch-pill-btn" type="button" hidden
+              data-i18n="keepalive.stopBtn">立即停止保活</button>
+          </div>
+        </div>
+      </div>
       </div>
     </div>
   </div>
@@ -20371,11 +20914,12 @@
   <button id="csb-group-context" class="csb-pill csb-context-pill" type="button" aria-label="Context details"
     data-i18n-aria="composer.contextAria" data-tooltip="上下文详情">
     <span class="csb-ring-morph-wrap">
-      <svg id="csb-context-svg" class="csb-svg-icon csb-ring-svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25"></circle>
-        <circle id="csb-context-circle" cx="12" cy="12" r="8.5" stroke="currentColor" stroke-dasharray="53.4"
-          stroke-dashoffset="53.4" transform="rotate(-90 12 12)"></circle>
+      <svg id="csb-context-svg" class="csb-svg-icon csb-ring-svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle class="csb-ctx-backdrop" cx="12" cy="12" r="8.5" stroke="none"></circle>
+        <circle class="csb-ctx-track" cx="12" cy="12" r="8.5" fill="none" stroke-width="2.4"></circle>
+        <circle id="csb-context-circle" class="csb-ctx-fill" cx="12" cy="12" r="8.5" fill="none" stroke-width="2.9"
+          stroke-dasharray="53.4" stroke-dashoffset="53.4" transform="rotate(-90 12 12)"></circle>
       </svg>
       <svg id="csb-radial-close-svg" class="csb-ring-close-svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
         stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">
@@ -20503,10 +21047,11 @@
     return `
       :host {
         position: fixed !important;
-        inset: 0 !important;
+        top: 0 !important;
+        left: 0 !important;
         display: block !important;
-        width: 100vw !important;
-        height: 100vh !important;
+        width: 0 !important;
+        height: 0 !important;
         margin: 0 !important;
         padding: 0 !important;
         border: 0 !important;
@@ -20514,7 +21059,6 @@
         overflow: visible !important;
         pointer-events: none !important;
         z-index: ${RADIAL_TOP_Z_INDEX} !important;
-        -webkit-app-region: no-drag !important;
         font: 12px/1.4 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
         --ag-ring-warn: #f59e0b;
         --ag-ring-danger: #ef4444;
@@ -20573,7 +21117,7 @@
       radialHost.id = RADIAL_TOP_HOST_ID;
       radialHost.setAttribute?.('data-ag-radial-top-layer', 'true');
       if (radialHost.style) {
-        radialHost.style.cssText = `position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;pointer-events:none!important;z-index:${RADIAL_TOP_Z_INDEX}!important;-webkit-app-region:no-drag!important;`;
+        radialHost.style.cssText = `position:fixed!important;top:0!important;left:0!important;width:0!important;height:0!important;margin:0!important;padding:0!important;border:0!important;background:transparent!important;overflow:visible!important;pointer-events:none!important;z-index:${RADIAL_TOP_Z_INDEX}!important;`;
       }
       const styleEl = document.createElement('style');
       if (styleEl) {
@@ -20882,15 +21426,15 @@ const PANEL_I18N = {
   'models.card.observedSpeedNone': { 'zh-CN': '暂无实测数据', 'zh-TW': '暫無實測資料', en: 'No speed data yet' },
   'models.card.gotoSpeed': { 'zh-CN': '查看速度对比 ›', 'zh-TW': '檢視速度對比 ›', en: 'Compare speed ›' },
   'models.preset.aria': { 'zh-CN': '上下文长度预设', 'zh-TW': '上下文長度預設', en: 'Context length presets' },
-  'models.preset.default': { 'zh-CN': '恢复客户端默认', 'zh-TW': '恢復用戶端預設', en: 'Restore Client Default' },
-  'models.preset.defaultSub': { 'zh-CN': '清除请求覆盖，由当前底座策略决定', 'zh-TW': '清除請求覆寫，由目前底座策略決定', en: 'Clear request override; follow active host policy' },
-  'models.preset.p128Sub': { 'zh-CN': '插件预设 · 128,000 tokens', 'zh-TW': '外掛預設 · 128,000 tokens', en: 'Plugin preset · 128,000 tokens' },
-  'models.preset.p256Sub': { 'zh-CN': '插件预设 · 256,000 tokens', 'zh-TW': '外掛預設 · 256,000 tokens', en: 'Plugin preset · 256,000 tokens' },
-  'models.preset.p512Sub': { 'zh-CN': '插件预设 · 512,000 tokens', 'zh-TW': '外掛預設 · 512,000 tokens', en: 'Plugin preset · 512,000 tokens' },
-  'models.preset.modelMax': { 'zh-CN': '按模型最大可用', 'zh-TW': '依模型最大可用', en: 'Max Usable for Model' },
-  'models.preset.modelMaxSub': { 'zh-CN': '总窗口 - 最大输出（需元数据）', 'zh-TW': '總視窗 - 最大輸出（需中繼資料）', en: 'Context window - max output (needs metadata)' },
-  'models.preset.dynamic': { 'zh-CN': '动态跟随', 'zh-TW': '動態跟隨', en: 'Dynamic Follow' },
-  'models.preset.dynamicSub': { 'zh-CN': '不固定数值，按底座动态计算', 'zh-TW': '不固定數值，依底座動態計算', en: 'No fixed cap; compute dynamically on host' },
+  'models.preset.default': { 'zh-CN': '客户端默认', 'zh-TW': '用戶端預設', en: 'Client Default' },
+  'models.preset.defaultSub': { 'zh-CN': '跟随客户端默认策略', 'zh-TW': '跟隨用戶端預設策略', en: 'Follow active host policy' },
+  'models.preset.p128Sub': { 'zh-CN': '轻量对话 · 响应更快', 'zh-TW': '輕量對話 · 回應更快', en: 'Light · Faster responses' },
+  'models.preset.p256Sub': { 'zh-CN': '均衡长文 · 常规推荐', 'zh-TW': '均衡長文 · 常規推薦', en: 'Balanced · Everyday default' },
+  'models.preset.p512Sub': { 'zh-CN': '超长上下文 · 深度任务', 'zh-TW': '超長上下文 · 深度任務', en: 'Extended · Deep context' },
+  'models.preset.modelMax': { 'zh-CN': '模型最大可用', 'zh-TW': '模型最大可用', en: 'Max Usable' },
+  'models.preset.modelMaxSub': { 'zh-CN': '按模型上限自动计算', 'zh-TW': '依模型上限自動計算', en: 'Auto from model window' },
+  'models.preset.dynamic': { 'zh-CN': '动态跟随', 'zh-TW': '動態跟隨', en: 'Dynamic' },
+  'models.preset.dynamicSub': { 'zh-CN': '不固定数值 · 自动适配', 'zh-TW': '不固定數值 · 自動適配', en: 'Auto-adapt dynamically' },
   'models.cap.window': { 'zh-CN': '模型总窗口', 'zh-TW': '模型總視窗', en: 'Context Window' },
   'models.cap.output': { 'zh-CN': '最大输出', 'zh-TW': '最大輸出', en: 'Max Output' },
   'models.cap.modelMax': { 'zh-CN': '模型理论输入上限', 'zh-TW': '模型理論輸入上限', en: 'Model Theoretical Input Cap' },
@@ -22633,7 +23177,7 @@ const PANEL_I18N = {
   'accounts.filterAria': { 'zh-CN': '按账号筛选统计账本', 'zh-TW': '依帳號篩選統計帳本', en: 'Filter ledger by account' },
   'accounts.filterAll': { 'zh-CN': '全部已记用量（含未归属）', 'zh-TW': '全部已記用量（含未歸屬）', en: 'All Recorded (incl. Unattributed)' },
   'accounts.filterUnattributed': { 'zh-CN': '历史未归属（无可靠账号依据）', 'zh-TW': '歷史未歸屬（無可靠帳號依據）', en: 'Unattributed History (No Verified Account)' },
-  'accounts.panelTitle': { 'zh-CN': '👤 多账号切换与阈值自动切号', 'zh-TW': '👤 多帳號切換與閾值自動切號', en: '👤 Accounts & Threshold Auto-Switch' },
+  'accounts.panelTitle': { 'zh-CN': '👤 多账号与自动切号', 'zh-TW': '👤 多帳號與自動切號', en: '👤 Accounts & Auto-Switch' },
   'accounts.importCurrent': { 'zh-CN': '导入当前', 'zh-TW': '匯入目前帳號', en: 'Import Current' },
   'accounts.importTools': { 'zh-CN': '导入 Tools', 'zh-TW': '匯入 Tools', en: 'Import Tools' },
   'accounts.oauthAdd': { 'zh-CN': '+ 登录添加', 'zh-TW': '+ 登入新增', en: '+ Google Sign-In' },
@@ -22653,7 +23197,7 @@ const PANEL_I18N = {
   'quota.compareTitle': { 'zh-CN': '📊 本机消耗与共享账号额度对照', 'zh-TW': '📊 本機消耗與共享帳號額度對照', en: '📊 Local Usage vs. Shared Quota Deltas' },
   'quota.compareDisclaimer': { 'zh-CN': '按同一账号与共享池统计。账面百分点下降受多设备使用、取整、重置与滚动恢复影响，不等同于本机单独消耗占比。', 'zh-TW': '依同一帳號與共享池統計。帳面百分點下降受多裝置使用、取整、重置與滾動恢復影響，不等同於本機單獨消耗佔比。', en: 'Scoped per account & pool. Quota percentage-point changes reflect shared multi-device usage, rounding, resets, and rolling recovery — not solely local consumption.' },
   'quota.compareEmpty': { 'zh-CN': '暂未累积同一账号前后两次配额采样对照区间（刷新配额后自动对比）。', 'zh-TW': '暫未累積同一帳號前後兩次配額採樣對照區間（重新整理配額後自動對比）。', en: 'No completed quota comparison intervals yet. Refresh quota to capture baseline & delta.' },
-  'keepalive.title': { 'zh-CN': '🧊 模型缓存保活状态与协议核查', 'zh-TW': '🧊 模型快取保活狀態與協定核查', en: '🧊 Prompt Cache Keepalive & Protocol Check' },
+  'keepalive.title': { 'zh-CN': '🧊 模型缓存保活状态', 'zh-TW': '🧊 模型快取保活狀態', en: '🧊 Prompt Cache Keepalive' },
   'keepalive.stopBtn': { 'zh-CN': '立即停止保活', 'zh-TW': '立即停止保活', en: 'Stop Keepalive Now' },
   'quota.est.mixedModels': { 'zh-CN': '同池混用模型', 'zh-TW': '同池混用模型', en: 'mixed pool models' },
   'quota.est.cycleUsed': { 'zh-CN': '本周期已记 {used}', 'zh-TW': '本週期已記 {used}', en: 'Cycle used {used}' },
@@ -22779,7 +23323,7 @@ const PANEL_I18N = {
   'models.preset.envMax': { 'zh-CN': '当前环境最大可采纳：{val} tokens', 'zh-TW': '目前環境最大可採納：{val} tokens', en: 'Max effective here: {val} tokens' },
   'models.preset.policyUnconfirmed': { 'zh-CN': '运行策略未确认（模型理论上限 {val}，暂不可用）', 'zh-TW': '執行策略未確認（模型理論上限 {val}，暫不可用）', en: 'Policy unconfirmed (model max {val}, unavailable)' },
   'models.preset.metaPending': { 'zh-CN': '模型元数据待获取（暂不可用）', 'zh-TW': '模型中繼資料待取得（暫不可用）', en: 'Pending model metadata (unavailable)' },
-  'models.validation.defaultDesc': { 'zh-CN': '恢复客户端默认：请求将清除 maxTokenLimit 覆盖，由当前语言服务全局模式决定（若已开 Dynamic 则按动态默认）。', 'zh-TW': '還原用戶端預設：請求將清除 maxTokenLimit 覆寫，由目前語言服務全域模式決定（若已開 Dynamic 則依動態預設）。', en: 'Restore client default: clears maxTokenLimit override and defers to global language-server policy (Dynamic default if unlocked).' },
+  'models.validation.defaultDesc': { 'zh-CN': '跟随客户端默认策略，无需额外配置。', 'zh-TW': '跟隨用戶端預設策略，無需額外設定。', en: 'Follows the active client default policy automatically.' },
   'models.unified.projTitle': { 'zh-CN': '统一模式各模型预计采用预算（预测值，非实机已确认）：', 'zh-TW': '統一模式各模型預計採用預算（預測值，非實機已確認）：', en: 'Projected per-model budgets in Unified mode (estimated, unverified):' },
   'models.cap.tierStandard': { 'zh-CN': '标准', 'zh-TW': '標準', en: 'Standard' },
   'models.cap.tierWin': { 'zh-CN': '窗口 {val}', 'zh-TW': '視窗 {val}', en: 'Window {val}' },
@@ -23044,7 +23588,48 @@ const PANEL_I18N = {
   'tokens.insights.sortRecent': { 'zh-CN': '按最近活跃', 'zh-TW': '依最近活躍', en: 'Most Recent' },
   'tokens.insights.sortTokens': { 'zh-CN': '按 Token 最多', 'zh-TW': '依 Token 最多', en: 'Most Tokens' },
   'tokens.insights.sortCost': { 'zh-CN': '按估算花费', 'zh-TW': '依估算花費', en: 'Highest Est. Cost' },
-  'tokens.insights.empty': { 'zh-CN': '当前筛选条件下暂无归档洞察记录', 'zh-TW': '目前篩選條件下暫無歸檔洞察紀錄', en: 'No matching session archives found' }
+  'tokens.insights.empty': { 'zh-CN': '当前筛选条件下暂无归档洞察记录', 'zh-TW': '目前篩選條件下暫無歸檔洞察紀錄', en: 'No matching session archives found' },
+  'settings.subtab.appearance': { 'zh-CN': '🎨 显示与外观', 'zh-TW': '🎨 顯示與外觀', en: '🎨 Display' },
+  'settings.subtab.enhance': { 'zh-CN': '⚡ 功能增强', 'zh-TW': '⚡ 功能增強', en: '⚡ Enhance' },
+  'settings.subtab.about': { 'zh-CN': 'ℹ️ 关于与更新', 'zh-TW': 'ℹ️ 關於與更新', en: 'ℹ️ About' },
+  'settings.panelLang.label': { 'zh-CN': '面板显示语言', 'zh-TW': '面板顯示語言', en: 'Panel Language' },
+  'header.github.short': { 'zh-CN': 'GitHub 仓库', 'zh-TW': 'GitHub 儲存庫', en: 'GitHub Repo' },
+  'session.narrow.expandDetails': { 'zh-CN': '▸ 展开工程明细与排障（解剖 / 轨迹 / 文件 / 命令）', 'zh-TW': '▸ 展開工程明細與排障（解剖 / 軌跡 / 檔案 / 指令）', en: '▸ Show Engineering Details (Inspector / Trace / Files)' },
+  'session.narrow.collapseDetails': { 'zh-CN': '▾ 收起工程明细与排障', 'zh-TW': '▾ 收起工程明細與排障', en: '▾ Hide Engineering Details' },
+  'session.narrow.openWide': { 'zh-CN': '宽屏 ◫', 'zh-TW': '寬螢幕 ◫', en: 'Wide ◫' },
+  'session.compact.defaultCap': { 'zh-CN': '默认上限', 'zh-TW': '預設上限', en: 'Default cap' },
+  'session.compact.dynamicCap': { 'zh-CN': '动态上限', 'zh-TW': '動態上限', en: 'Dynamic cap' },
+  'session.compact.adjust': { 'zh-CN': '调整', 'zh-TW': '調整', en: 'Adjust' },
+  'rehydrate.card.shortIntro': { 'zh-CN': '会话压缩后自动补回最初要求、近期原话与刚改过的文件，避免 AI 失忆。', 'zh-TW': '會話壓縮後自動補回最初要求、近期原話與剛改過的檔案，避免 AI 失憶。', en: 'Restores original goals, recent turns, and edited files automatically after compaction.' },
+  'rehydrate.summary.active': { 'zh-CN': '运行中 · 已就绪（Python {ver}），压缩后将自动补全核心上下文', 'zh-TW': '執行中 · 已就緒（Python {ver}），壓縮後將自動補全核心上下文', en: 'Active · Ready (Python {ver}), auto-restores context after compaction' },
+  'rehydrate.summary.ready': { 'zh-CN': '环境已就绪（Python {ver}）· 当前未开启，点击上方开启即可生效', 'zh-TW': '環境已就緒（Python {ver}）· 目前未開啟，點擊上方開啟即可生效', en: 'Ready (Python {ver}) · Disabled, click Enable to activate' },
+  'rehydrate.summary.needPython': { 'zh-CN': '需要 Python 3.10+ 才能运行恢复脚本', 'zh-TW': '需要 Python 3.10+ 才能執行恢復腳本', en: 'Requires Python 3.10+ to run the rehydration hook' },
+  'rehydrate.summary.unread': { 'zh-CN': '正在检查本地 Hook 与 Python 运行环境…', 'zh-TW': '正在檢查本機 Hook 與 Python 執行環境…', en: 'Checking local hook & Python environment…' },
+  'enhance.watchMode.title': { 'zh-CN': '🔒 客户端本体改造功能（免改盘模式下不可用）', 'zh-TW': '🔒 用戶端本體改造功能（免改盤模式下不可用）', en: '🔒 App-Patching Features (Unavailable in Watch Mode)' },
+  'enhance.watchMode.desc': { 'zh-CN': '当前为免改盘热注入运行（macOS 受系统签名保护），涉及改写客户端安装包的汉化、系统提示词与免 TUN 代理不可用；监控看板与上方压缩恢复正常可用。', 'zh-TW': '目前為免改盤熱注入執行（macOS 受系統簽章保護），涉及改寫安裝包的漢化、系統提示詞與免 TUN 代理不可用；監控看板與上方壓縮恢復正常可用。', en: 'Running in zero-patch watch mode (protected by macOS app signature). App-bundle patches (UI localization, system prompt rewrite, No-TUN proxy) are disabled; monitoring and compaction recovery work normally.' },
+  'enhance.watchMode.preview': { 'zh-CN': '查看项目 ▾', 'zh-TW': '檢視項目 ▾', en: 'Preview ▾' },
+  'enhance.watchMode.hide': { 'zh-CN': '收起 ▴', 'zh-TW': '收起 ▴', en: 'Hide ▴' },
+  'models.manualRestartMac': { 'zh-CN': '请手动重启：按 Cmd + Q 完全退出 Antigravity 后，再重新打开。', 'zh-TW': '請手動重新啟動：按 Cmd + Q 完全結束 Antigravity 後，再重新開啟。', en: 'Please restart manually: press Cmd + Q to quit Antigravity completely, then reopen.' },
+  'models.cap.compactWindow': { 'zh-CN': '窗口 {val}', 'zh-TW': '視窗 {val}', en: 'Window {val}' },
+  'models.cap.compactModelMax': { 'zh-CN': '理论输入 {val}', 'zh-TW': '理論輸入 {val}', en: 'Max input {val}' },
+  'models.cap.compactObserved': { 'zh-CN': '实测预算 {val}', 'zh-TW': '實測預算 {val}', en: 'Observed {val}' },
+  'accounts.manageTitle': { 'zh-CN': '已连接账号', 'zh-TW': '已連線帳號', en: 'Connected Accounts' },
+  'accounts.summaryPill': { 'zh-CN': '{n} 个账号 · 自动切号{state}', 'zh-TW': '{n} 個帳號 · 自動切號{state}', en: '{n} acct · Auto-switch {state}' },
+  'accounts.summaryOn': { 'zh-CN': '开', 'zh-TW': '開', en: 'ON' },
+  'accounts.summaryOff': { 'zh-CN': '关', 'zh-TW': '關', en: 'OFF' },
+  'quota.badge.leavingSoon': { 'zh-CN': '即将下线', 'zh-TW': '即將下線', en: 'Leaving Soon' },
+  'quota.alert.prefix': { 'zh-CN': '提示：', 'zh-TW': '提示：', en: 'Note: ' },
+  'settings.topbarMode.autoGuardDesc': { 'zh-CN': '已隐藏顶栏，并自动保留输入框底栏入口以防无法呼出面板。', 'zh-TW': '已隱藏頂欄，並自動保留輸入框底欄入口以防無法呼出面板。', en: 'Topbar hidden; composer bar kept visible so you always have an entry point.' },
+  'settings.topbarItems.label': { 'zh-CN': '顶栏展示项', 'zh-TW': '頂欄顯示項', en: 'Topbar Items' },
+  'settings.bottombarItems.label': { 'zh-CN': '底栏展示项', 'zh-TW': '底欄顯示項', en: 'Bottom Bar Items' },
+  'settings.barItem.quota': { 'zh-CN': '额度', 'zh-TW': '額度', en: 'Quota' },
+  'settings.barItem.context': { 'zh-CN': '上下文', 'zh-TW': '上下文', en: 'Context' },
+  'settings.barItem.speed': { 'zh-CN': '流速', 'zh-TW': '流速', en: 'Speed' },
+  'settings.barItem.tokens': { 'zh-CN': '总用量', 'zh-TW': '總用量', en: 'Tokens' },
+  'settings.barItem.cli': { 'zh-CN': 'CLI', 'zh-TW': 'CLI', en: 'CLI' },
+  'settings.barItem.csbSpeed': { 'zh-CN': '轮步均速', 'zh-TW': '輪步均速', en: 'Turns & Avg' },
+  'settings.barItem.csbTokens': { 'zh-CN': '用量/缓存', 'zh-TW': '用量/快取', en: 'Usage & Cache' },
+  'settings.barItem.csbStatus': { 'zh-CN': '状态', 'zh-TW': '狀態', en: 'Status' }
 };
 
 function t(key, vars = null) {
@@ -26809,7 +27394,7 @@ function formatPeriodCalendarLabel(currentPeriod) {
     const baseScale = getBaseHeatmapScale();
     switch (slotKey) {
       case 'panelBg': return getHostZeroLevelBg(isLight);
-      case 'ringUsed': return isLight ? '#18181b' : '#e6e6eb';
+      case 'ringUsed': return isLight ? '#0284c7' : '#38bdf8';
       case 'ringTrack': return isLight ? '#b8b8c2' : '#52525b';
       case 'contextText': return isLight ? '#18181b' : '#ececef';
       case 'speedText': return isLight ? '#0284c7' : '#38bdf8';
@@ -28336,6 +28921,27 @@ function formatPeriodCalendarLabel(currentPeriod) {
     if (!VALID_TOPBAR_MODES.includes(mode)) next = 'full';
     topbarMode = next;
     isTopbarHidden = next === 'hidden';
+    // 防锁死护栏：隐藏顶栏时若输入框底栏与悬浮球都关闭，自动保留输入框底栏入口
+    let autoGuardTriggered = false;
+    if (isTopbarHidden && opts.persist !== false && !showComposerQuotaSummary && !radialOrbEnabled) {
+      autoGuardTriggered = true;
+      showComposerQuotaSummary = true;
+      const csbChk = el('chk-show-composer-quota');
+      if (csbChk) csbChk.checked = true;
+      try {
+        if (typeof localStorage !== 'undefined') localStorage.setItem('ag_show_composer_quota', 'true');
+      } catch { }
+      if (typeof ensureComposerStatusBarMounted === 'function') ensureComposerStatusBarMounted();
+    }
+    const topbarDescEl = el('topbar-mode-desc');
+    if (topbarDescEl) {
+      if (autoGuardTriggered) {
+        topbarDescEl.setAttribute('data-guard-active', 'true');
+        topbarDescEl.textContent = t('settings.topbarMode.autoGuardDesc');
+      } else {
+        topbarDescEl.removeAttribute('data-guard-active');
+      }
+    }
     // 兼容维护旧 dockPosition，且 page 模式不得覆盖持久化为 page
     if (panelDockMode === 'aux') {
       dockPosition = 'aux';
@@ -28358,6 +28964,12 @@ function formatPeriodCalendarLabel(currentPeriod) {
     } else {
       host.removeAttribute('data-topbar-hidden');
     }
+    const csbElForTopbar = el('composer-status-bar');
+    if (csbElForTopbar) {
+      if (isTopbarHidden) csbElForTopbar.setAttribute?.('data-topbar-hidden', 'true');
+      else csbElForTopbar.removeAttribute?.('data-topbar-hidden');
+    }
+    if (typeof applyBarItemsToDom === 'function') applyBarItemsToDom();
     host.setAttribute('data-dock', dockPosition);
     layoutMeasurementDirty = true;
     ensureHostDocked();
@@ -28366,7 +28978,8 @@ function formatPeriodCalendarLabel(currentPeriod) {
       void saveSettingsPayloadBridge({
         topbarMode,
         hideTopbar: isTopbarHidden,
-        dockPosition: persistDock
+        dockPosition: persistDock,
+        ...(autoGuardTriggered ? { showComposerQuotaSummary: true } : {})
       });
     }
     return topbarMode;
@@ -28689,12 +29302,15 @@ function formatPeriodCalendarLabel(currentPeriod) {
     }
   }
 
+  let csbHostStylesApplied = false;
   function ensureComposerStatusBarStyles() {
     try {
       if (typeof document === 'undefined' || !document.head) return;
-      if (document.getElementById('ag-csb-host-styles')) return;
-      const st = document.createElement('style');
+      if (csbHostStylesApplied && document.getElementById('ag-csb-host-styles')) return;
+      const existing = document.getElementById('ag-csb-host-styles');
+      const st = existing || document.createElement('style');
       st.id = 'ag-csb-host-styles';
+      csbHostStylesApplied = true;
       st.textContent = `
         #composer-status-bar {
           display: flex !important;
@@ -28724,6 +29340,13 @@ function formatPeriodCalendarLabel(currentPeriod) {
           user-select: none !important;
           -webkit-user-select: none !important;
           z-index: 10 !important;
+        }
+        #composer-status-bar[data-hide-csb-speed="true"] #csb-group-speed,
+        #composer-status-bar[data-hide-csb-tokens="true"] #csb-group-tokens,
+        #composer-status-bar[data-hide-csb-context="true"] #csb-group-context,
+        #composer-status-bar[data-hide-csb-quota="true"] #csb-group-quota,
+        #composer-status-bar[data-hide-csb-status="true"] #csb-group-status {
+          display: none !important;
         }
         #composer-status-bar .csb-pill {
           display: inline-flex !important;
@@ -28769,13 +29392,13 @@ function formatPeriodCalendarLabel(currentPeriod) {
         }
         #composer-status-bar .csb-ring-morph-wrap {
           position: relative !important;
-          width: 13px !important;
-          height: 13px !important;
+          width: 16px !important;
+          height: 16px !important;
           display: inline-flex !important;
           align-items: center !important;
           justify-content: center !important;
           flex-shrink: 0 !important;
-          margin-right: 3px !important;
+          margin-right: 4px !important;
           transition: margin 180ms ease !important;
         }
         #composer-status-bar .csb-text {
@@ -28785,15 +29408,60 @@ function formatPeriodCalendarLabel(currentPeriod) {
           white-space: nowrap !important;
           transition: max-width 180ms ease, opacity 140ms ease, margin 180ms ease, padding 180ms ease !important;
         }
+        #composer-status-bar #csb-group-context {
+          --csb-ring-accent: #38bdf8;
+          --csb-ring-track: rgba(255, 255, 255, 0.16);
+          --csb-ring-glow: rgba(56, 189, 248, 0.30);
+        }
+        #composer-status-bar[data-theme="light"] #csb-group-context {
+          --csb-ring-accent: #0284c7;
+          --csb-ring-track: rgba(0, 0, 0, 0.12);
+          --csb-ring-glow: transparent;
+        }
+        #composer-status-bar #csb-group-context[data-occupancy="warn"] {
+          --csb-ring-accent: #f59e0b;
+          --csb-ring-glow: rgba(245, 158, 11, 0.38);
+        }
+        #composer-status-bar[data-theme="light"] #csb-group-context[data-occupancy="warn"] {
+          --csb-ring-accent: #d97706;
+        }
+        #composer-status-bar #csb-group-context[data-occupancy="danger"] {
+          --csb-ring-accent: #f43f5e;
+          --csb-ring-glow: rgba(244, 63, 94, 0.45);
+        }
+        #composer-status-bar[data-theme="light"] #csb-group-context[data-occupancy="danger"] {
+          --csb-ring-accent: #dc2626;
+        }
         #composer-status-bar #csb-group-context #csb-context-text {
           max-width: 72px !important;
           overflow: hidden !important;
+          font-variant-numeric: tabular-nums !important;
+          font-weight: 500 !important;
+        }
+        #composer-status-bar #csb-group-context[data-occupancy="warn"] #csb-context-text,
+        #composer-status-bar #csb-group-context[data-occupancy="danger"] #csb-context-text {
+          color: var(--csb-ring-accent) !important;
         }
         #composer-status-bar .csb-ring-morph-wrap .csb-ring-svg {
-          width: 13px !important;
-          height: 13px !important;
+          width: 16px !important;
+          height: 16px !important;
           margin-right: 0 !important;
+          opacity: 1 !important;
+          overflow: visible !important;
           transition: opacity 180ms ease, transform 220ms ease !important;
+        }
+        #composer-status-bar .csb-ctx-backdrop {
+          fill: var(--csb-ring-accent) !important;
+          fill-opacity: 0.09 !important;
+          transition: fill 200ms ease !important;
+        }
+        #composer-status-bar .csb-ctx-track {
+          stroke: var(--csb-ring-track) !important;
+        }
+        #composer-status-bar .csb-ctx-fill {
+          stroke: var(--csb-ring-accent) !important;
+          filter: drop-shadow(0 0 2px var(--csb-ring-glow)) !important;
+          transition: stroke-dashoffset 260ms cubic-bezier(0.22, 1, 0.36, 1), stroke 200ms ease !important;
         }
         #composer-status-bar .csb-ring-close-svg {
           position: absolute !important;
@@ -28839,8 +29507,8 @@ function formatPeriodCalendarLabel(currentPeriod) {
           transform: rotate(45deg) scale(1) !important;
         }
         #composer-status-bar .csb-ring-svg {
-          width: 13px !important;
-          height: 13px !important;
+          width: 16px !important;
+          height: 16px !important;
         }
         #composer-status-bar .csb-sep {
           width: 1px !important;
@@ -31631,11 +32299,87 @@ function formatPeriodCalendarLabel(currentPeriod) {
       renderComposerQuotaSummary(lastComputedQuotaView || null, Date.now());
     }
     ensureComposerStatusBarMounted();
+    if (typeof applyBarItemsToDom === 'function') applyBarItemsToDom();
     if (typeof window?.contextMeterAPI?.saveSettings === 'function' || hasLiveHttpBridge()) {
       void saveSettingsPayloadBridge({ showComposerQuotaSummary });
     }
   };
   el('chk-show-composer-quota')?.addEventListener('change', onShowComposerQuotaToggle);
+
+  function applyBarItemsToDom() {
+    for (const k of BAR_ITEM_KEYS.topbar) {
+      const attr = `data-hide-tb-${k}`;
+      if (barItemsPrefs.topbar[k]) host.removeAttribute?.(attr);
+      else host.setAttribute?.(attr, 'true');
+    }
+    const csbBar = el('composer-status-bar');
+    if (csbBar) {
+      for (const k of BAR_ITEM_KEYS.bottombar) {
+        const attr = `data-hide-csb-${k}`;
+        if (barItemsPrefs.bottombar[k]) csbBar.removeAttribute?.(attr);
+        else csbBar.setAttribute?.(attr, 'true');
+      }
+    }
+    // 同步配置页可插拔芯片状态与条件显隐
+    const tbRow = el('row-topbar-items');
+    if (tbRow) tbRow.hidden = topbarMode !== 'full';
+    const quotaModeRow = el('row-quota-mode');
+    if (quotaModeRow) quotaModeRow.hidden = topbarMode !== 'full' || !barItemsPrefs.topbar.quota;
+    const bbRow = el('row-bottombar-items');
+    if (bbRow) bbRow.hidden = !showComposerQuotaSummary;
+    for (const [wrapId, barKey] of [['topbar-items-chips', 'topbar'], ['bottombar-items-chips', 'bottombar']]) {
+      const wrap = el(wrapId);
+      if (!wrap) continue;
+      for (const btn of Array.from(wrap.children || [])) {
+        const itemKey = btn.getAttribute?.('data-bar-item');
+        if (!itemKey) continue;
+        const on = Boolean(barItemsPrefs[barKey][itemKey]);
+        btn.classList?.toggle?.('active', on);
+        btn.setAttribute?.('aria-pressed', on ? 'true' : 'false');
+      }
+    }
+  }
+
+  function setBarItemVisible(barKey, itemKey, visible, opts = {}) {
+    if (barKey !== 'topbar' && barKey !== 'bottombar') return false;
+    if (!BAR_ITEM_KEYS[barKey].includes(itemKey)) return false;
+    const nextVal = Boolean(visible);
+    const activeOthers = BAR_ITEM_KEYS[barKey].filter(k => k !== itemKey && barItemsPrefs[barKey][k]);
+    if (!nextVal && activeOthers.length === 0) {
+      // 保留至少 1 个展示项，防止用户把整条栏点空（整条隐藏可直接用上方主开关）
+      return false;
+    }
+    barItemsPrefs[barKey][itemKey] = nextVal;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(BAR_ITEMS_STORAGE_KEY, JSON.stringify(barItemsPrefs));
+      }
+    } catch { }
+    applyBarItemsToDom();
+    layoutMeasurementDirty = true;
+    if (typeof updateResponsiveLayout === 'function') updateResponsiveLayout(true);
+    if (opts.persist !== false && (typeof window?.contextMeterAPI?.saveSettings === 'function' || hasLiveHttpBridge())) {
+      void saveSettingsPayloadBridge({
+        barItems: {
+          topbar: { ...barItemsPrefs.topbar },
+          bottombar: { ...barItemsPrefs.bottombar }
+        }
+      });
+    }
+    return true;
+  }
+
+  for (const wrapId of ['topbar-items-chips', 'bottombar-items-chips']) {
+    el(wrapId)?.addEventListener('click', (e) => {
+      const btn = e.target?.closest?.('[data-bar-item]');
+      if (!btn) return;
+      const barKey = btn.getAttribute('data-bar-target');
+      const itemKey = btn.getAttribute('data-bar-item');
+      if (!barKey || !itemKey) return;
+      setBarItemVisible(barKey, itemKey, !barItemsPrefs[barKey]?.[itemKey], { persist: true });
+    });
+  }
+  applyBarItemsToDom();
   el('dock-fallback-note')?.addEventListener('click', () => {
     void (async () => {
       try {
@@ -31645,40 +32389,96 @@ function formatPeriodCalendarLabel(currentPeriod) {
       } catch { }
     })();
   });
-  el('settings-quick-nav-group')?.addEventListener('click', e => {
-    const btn = e.target?.closest?.('[data-nav-target]');
-    const targetId = btn?.getAttribute?.('data-nav-target');
-    if (targetId) {
-      if (activeContextTab !== 'settings' || isContextSettingsView !== true) {
-        openContextSettings();
-      }
-      const targetEl = el(targetId);
-      if (targetEl) {
-        // 仅当目标元素本身就是抽屉容器时自动展开；卡片内部的附属技术抽屉不自动触发
-        const drawerTrigger = targetEl.classList?.contains('tech-drawer')
-          ? targetEl.querySelector?.('.drawer-trigger')
-          : null;
-        if (drawerTrigger && drawerTrigger.getAttribute('aria-expanded') !== 'true') {
-          drawerTrigger.click();
-        }
-        // 确保父级抽屉或折叠项也被展开
-        const parentDrawer = targetEl.closest?.('.tech-drawer');
-        if (parentDrawer && parentDrawer !== targetEl) {
-          const pt = parentDrawer.querySelector('.drawer-trigger');
-          if (pt && pt.getAttribute('aria-expanded') !== 'true') pt.click();
-        }
-
-        setTimeout(() => {
-          targetEl.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
-          targetEl.style.transition = 'box-shadow 0.3s ease';
-          targetEl.style.boxShadow = '0 0 0 2px var(--ag-accent, #6366f1)';
-          setTimeout(() => { targetEl.style.boxShadow = ''; }, 1400);
-        }, 60);
-      }
-      for (const b of Array.from(e.currentTarget.children || [])) {
-        b.classList.toggle('active', b === btn);
+  let activeSettingsSubTab = 'appearance';
+  function switchSettingsSubTab(tabKey) {
+    const valid = tabKey === 'enhance' || tabKey === 'about' ? tabKey : 'appearance';
+    activeSettingsSubTab = valid;
+    const panes = {
+      appearance: el('settings-pane-appearance'),
+      enhance: el('settings-pane-enhance'),
+      about: el('settings-pane-about')
+    };
+    for (const [k, pane] of Object.entries(panes)) {
+      if (!pane) continue;
+      pane.hidden = k !== valid;
+    }
+    const navGroup = el('settings-quick-nav-group');
+    if (navGroup) {
+      for (const b of Array.from(navGroup.children || [])) {
+        const isAct = b.getAttribute?.('data-settings-tab') === valid;
+        b.classList?.toggle?.('active', isAct);
+        b.setAttribute?.('aria-selected', isAct ? 'true' : 'false');
       }
     }
+    if (valid === 'enhance') {
+      if (typeof applyWatchOnlyAsarGate === 'function') applyWatchOnlyAsarGate();
+      if (typeof refreshRehydrateStatus === 'function') void refreshRehydrateStatus();
+      if (typeof refreshModulesDisplay === 'function') void refreshModulesDisplay();
+    }
+  }
+
+  el('settings-quick-nav-group')?.addEventListener('click', e => {
+    const btn = e.target?.closest?.('[data-settings-tab], [data-nav-target]');
+    if (!btn) return;
+    if (activeContextTab !== 'settings' || isContextSettingsView !== true) {
+      openContextSettings();
+    }
+    const explicitTab = btn.getAttribute?.('data-settings-tab');
+    const targetId = btn.getAttribute?.('data-nav-target');
+    let nextTab = explicitTab;
+    if (!nextTab && targetId) {
+      if (targetId === 'settings-about-update-card') nextTab = 'about';
+      else if (targetId === 'ui-slim-prefs-card' || targetId === 'settings-colors-drawer') nextTab = 'appearance';
+      else nextTab = 'enhance';
+    }
+    switchSettingsSubTab(nextTab || 'appearance');
+    if (targetId) {
+      const targetEl = el(targetId);
+      const drawerTrigger = targetEl?.classList?.contains?.('tech-drawer')
+        ? targetEl.querySelector?.('.drawer-trigger')
+        : null;
+      if (drawerTrigger && drawerTrigger.getAttribute('aria-expanded') !== 'true') {
+        drawerTrigger.click();
+      }
+    }
+    const pEl = el('panel');
+    if (pEl && typeof pEl.scrollTop === 'number') pEl.scrollTop = 0;
+  });
+
+  // 窄浮层底部工程明细按需展开/收起按钮与宽屏快捷跳转
+  el('btn-ctx-narrow-details-toggle')?.addEventListener('click', () => {
+    state.narrowDetailsExpanded = !state.narrowDetailsExpanded;
+    if (typeof applyCockpitLayoutToDom === 'function') {
+      applyCockpitLayoutToDom({ renderManager: false });
+    }
+  });
+  el('btn-ctx-narrow-open-wide')?.addEventListener('click', () => {
+    el('btn-open-right-panel')?.click?.();
+  });
+
+  // 免改盘模式下查看/收起被门禁隔离的本体改造项目
+  el('btn-toggle-asar-guard')?.addEventListener('click', () => {
+    const sec = el('enhance-asar-guard-section');
+    const btn = el('btn-toggle-asar-guard');
+    if (!sec) return;
+    const nextOpen = sec.getAttribute('data-preview-open') !== 'true';
+    sec.setAttribute('data-preview-open', nextOpen ? 'true' : 'false');
+    if (btn) {
+      btn.setAttribute('aria-expanded', nextOpen ? 'true' : 'false');
+      btn.textContent = nextOpen ? t('enhance.watchMode.hide') : t('enhance.watchMode.preview');
+    }
+  });
+
+  // 模型额度弹窗：多账号与自动切号折叠抽屉开关
+  el('btn-toggle-quota-accounts')?.addEventListener('click', () => {
+    const body = el('quota-accounts-drawer-body');
+    const arrow = el('quota-accounts-arrow');
+    const btn = el('btn-toggle-quota-accounts');
+    if (!body) return;
+    const isHidden = body.style.display === 'none' || !body.style.display;
+    body.style.display = isHidden ? 'block' : 'none';
+    if (arrow) arrow.textContent = isHidden ? t('drawer.collapse') : t('drawer.expand');
+    btn?.setAttribute('aria-expanded', String(isHidden));
   });
   el('quota-mode-segmented')?.addEventListener('click', e => {
     const btn = e.target?.closest?.('[data-quota-window-mode]');
@@ -35441,17 +36241,9 @@ function closeAllDropdowns(exceptWrap = null) {
     if (!csbBar) return;
     ensureComposerStatusBarMounted();
 
-    // 1. 组 1: 轮次/步数与速度 (⏱ X 轮 Y 步 · Z tok/s)
+    // 1. 组 1: 轮次/步数与速度 (⏱ X 轮 Y 步 · 均 Z tok/s)
+    // 与会话总览卡共用同一权威数据源，避免 DOM 圆角气泡启发式重复计数导致同屏轮次打架
     const speedTextEl = el('csb-speed-text');
-    let detectedDomTurns = 0;
-    try {
-      if (typeof document?.querySelectorAll === 'function') {
-        const userMsgEls = document.querySelectorAll(
-          '[data-testid*="user-message"], [data-role="user"], .user-message, div.items-end > div.rounded-2xl, div.items-end > div[class*="rounded"]'
-        );
-        if (userMsgEls && userMsgEls.length > 0) detectedDomTurns = userMsgEls.length;
-      }
-    } catch { }
 
     let maxCallTurn = 0;
     let maxCallStep = 0;
@@ -35469,7 +36261,9 @@ function closeAllDropdowns(exceptWrap = null) {
     const turnsFromAll = Array.isArray(state.allTurns) ? state.allTurns.length : 0;
     const turnsFromScan = Number(state.scan?.session?.userMessages || 0);
     const turnsFromStats = Number(state.sessionStats?.turnCount || 0);
-    const turnsCount = Math.max(turnsFromTimeline, turnsFromAll, turnsFromScan, maxCallTurn, detectedDomTurns, turnsFromStats);
+    const turnsCount = turnsFromTimeline > 0
+      ? turnsFromTimeline
+      : Math.max(turnsFromAll, turnsFromScan, maxCallTurn, turnsFromStats);
 
     const stepsFromScan = Number(state.scan?.session?.steps || 0);
     const callsCount = Array.isArray(state.sessionCalls) ? state.sessionCalls.length : 0;
@@ -35477,7 +36271,7 @@ function closeAllDropdowns(exceptWrap = null) {
     const stepsCount = Math.max(stepsFromScan, maxCallStep, callsCount, stepsFromStats);
 
     const hasTurnsData = Boolean(
-      turnsFromTimeline > 0 || turnsFromAll > 0 || turnsFromScan > 0 || maxCallTurn > 0 || detectedDomTurns > 0 || state.sessionStats?.turnCount != null
+      turnsFromTimeline > 0 || turnsFromAll > 0 || turnsFromScan > 0 || maxCallTurn > 0 || state.sessionStats?.turnCount != null
     );
     const hasStepsData = Boolean(
       stepsFromScan > 0 || maxCallStep > 0 || callsCount > 0 || state.sessionStats?.stepCount != null
@@ -35584,6 +36378,17 @@ function closeAllDropdowns(exceptWrap = null) {
 
     if (ctxTextEl) {
       ctxTextEl.textContent = pct !== null ? `${pct}%` : '--%';
+    }
+    const csbOcc = pct !== null && pct > 80 ? 'danger' : (pct !== null && pct > 50 ? 'warn' : 'normal');
+    if (ctxBtn) {
+      ctxBtn.setAttribute?.('data-occupancy', csbOcc);
+    }
+    if (csbBar) {
+      if (isTopbarHidden) csbBar.setAttribute?.('data-topbar-hidden', 'true');
+      else csbBar.removeAttribute?.('data-topbar-hidden');
+      const curThemeAttr = host.getAttribute?.('data-theme') || 'dark';
+      csbBar.setAttribute?.('data-theme', curThemeAttr);
+      if (typeof applyBarItemsToDom === 'function') applyBarItemsToDom();
     }
     if (ctxCircleEl) {
       const circumference = 53.4;
@@ -38947,10 +39752,14 @@ function closeAllDropdowns(exceptWrap = null) {
       switchContextTab('settings');
     }
     if (opts.openColors) {
+      switchSettingsSubTab('appearance');
       toggleColorsDrawer(true);
-    }
-    if (opts.scrollToUpdate) {
-      try { el('settings-about-update-card')?.scrollIntoView?.({ block: 'nearest' }); } catch { }
+    } else if (opts.scrollToUpdate) {
+      switchSettingsSubTab('about');
+    } else if (opts.subTab) {
+      switchSettingsSubTab(opts.subTab);
+    } else {
+      switchSettingsSubTab(activeSettingsSubTab || 'appearance');
     }
     positionFloatingPanels();
   }
@@ -39523,28 +40332,42 @@ function closeAllDropdowns(exceptWrap = null) {
 
   function renderCompactSessionCard() {
     const scopeMode = getContextScopeMode();
-    if (ctxCompactSavedEl) {
-      if (scopeMode === 'unified') {
-        ctxCompactSavedEl.textContent = formatSavedPrefLabel(contextUnifiedPreference);
-      } else if (!activeSessionModelConfirmed || !activeSessionProductKey) {
-        ctxCompactSavedEl.textContent = t('panel.ctx.currentModelUnconfirmed') || '当前模型待确认';
+    let prefSummary = '';
+    if (scopeMode === 'unified') {
+      const pref = contextUnifiedPreference;
+      if (pref && pref.mode === 'fixed' && pref.limitTokens) {
+        prefSummary = short(pref.limitTokens);
+      } else if (pref && pref.mode === 'dynamic') {
+        prefSummary = t('session.compact.dynamicCap');
+      } else if (pref && pref.mode === 'model_max') {
+        prefSummary = t('models.preset.modelMax');
       } else {
-        const products = getKnownModelProducts();
-        const targetProd = products.find(p => p.productKey === activeSessionProductKey) || null;
-        const pState = resolveProductPreferenceState(targetProd);
-        ctxCompactSavedEl.textContent = pState.pref == null && pState.status === 'none' ? t('status.savedDefault') : pState.displayText;
+        prefSummary = t('session.compact.defaultCap');
+      }
+    } else if (!activeSessionModelConfirmed || !activeSessionProductKey) {
+      prefSummary = t('session.compact.defaultCap');
+    } else {
+      const products = getKnownModelProducts();
+      const targetProd = products.find(p => p.productKey === activeSessionProductKey) || null;
+      const pState = resolveProductPreferenceState(targetProd);
+      if (pState.pref?.mode === 'fixed' && pState.pref?.limitTokens) {
+        prefSummary = short(pState.pref.limitTokens);
+      } else if (pState.pref?.mode === 'dynamic') {
+        prefSummary = t('session.compact.dynamicCap');
+      } else if (pState.pref?.mode === 'model_max') {
+        prefSummary = t('models.preset.modelMax');
+      } else {
+        prefSummary = t('session.compact.defaultCap');
       }
     }
-    const statusInfo = mapUnlockDisplayStatus(currentUnlockStatus);
+    if (ctxCompactSavedEl) {
+      ctxCompactSavedEl.textContent = prefSummary;
+    }
     if (ctxCompactClientEl) {
-      if (unlockStatusFetchError) {
-        ctxCompactClientEl.textContent = t('status.badge.unavailable');
-      } else if (!currentUnlockStatus) {
-        ctxCompactClientEl.textContent = t('status.badge.reading');
-      } else if (currentUnlockStatus.status === 'patched_pending_restart' || needsRestartAfterApply) {
-        ctxCompactClientEl.textContent = `${describeClientModeValue(currentUnlockStatus)}（${t('models.status.pendingRestart') || statusInfo.badge}）`;
+      if (currentUnlockStatus?.status === 'patched_pending_restart' || needsRestartAfterApply) {
+        ctxCompactClientEl.textContent = t('models.status.pendingRestart');
       } else {
-        ctxCompactClientEl.textContent = `${describeClientModeValue(currentUnlockStatus)}（${statusInfo.badge}）`;
+        ctxCompactClientEl.textContent = t('session.compact.adjust');
       }
     }
   }
@@ -40134,9 +40957,25 @@ function closeAllDropdowns(exceptWrap = null) {
       }
     }
 
-    // 0. 模型能力参考卡片渲染（紧邻预算设置区，不隐藏；严格区分模型上限 / 客户端限制 / 运行策略默认预算 / 可采纳范围）
+    // 0. 模型能力参考卡片渲染（紧凑概括条展示核心边界，完整参数收进下方抽屉）
     const capSummary = getProductCapabilitySummary(product);
     const runtimePolicy = capSummary?.runtimePolicy || resolveRuntimeUnlockPolicyClient();
+    const compactCapLineEl = el('ctx-cap-compact-line');
+    if (compactCapLineEl) {
+      const compactParts = [];
+      if (capSummary?.maxTokens) {
+        compactParts.push(t('models.cap.compactWindow', { val: short(capSummary.maxTokens) }));
+      }
+      if (capSummary?.modelTheoreticalMaxTokens != null) {
+        compactParts.push(t('models.cap.compactModelMax', { val: short(capSummary.modelTheoreticalMaxTokens) }));
+      }
+      const obsVal = product?.observedBudget || state.latest?.budget || null;
+      if (obsVal && obsVal > 0) {
+        compactParts.push(t('models.cap.compactObserved', { val: short(obsVal) }));
+      }
+      compactCapLineEl.hidden = compactParts.length === 0;
+      compactCapLineEl.textContent = compactParts.join(' · ') || '—';
+    }
     if (ctxCapWindowEl) {
       ctxCapWindowEl.textContent = capSummary?.maxTokens ? `${fmt(capSummary.maxTokens)} tokens` : '未知（待获取元数据）';
     }
@@ -40538,9 +41377,11 @@ function closeAllDropdowns(exceptWrap = null) {
         ctxSummaryStatusPillEl.textContent = t('models.summary.pendingRestart') || '待重启生效';
         ctxSummaryStatusPillEl.className = 'key-pill pill-warn';
       } else {
-        ctxSummaryStatusPillEl.hidden = false;
-        ctxSummaryStatusPillEl.textContent = evalResult.badge;
+        const lenText = String(ctxSummaryLengthEl?.textContent || '').trim();
+        const badgeText = String(evalResult.badge || '').trim();
+        ctxSummaryStatusPillEl.textContent = badgeText;
         ctxSummaryStatusPillEl.className = `key-pill ${evalResult.pillClass}`;
+        ctxSummaryStatusPillEl.hidden = !badgeText || (lenText === badgeText);
       }
     }
 
@@ -42698,6 +43539,17 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     const customButton = el('speed-range-custom');
     if (customButton) setPillActive(customButton, speedRangeDays === 'custom');
     const mergedCalls = mergeAvailableSpeedCalls();
+    const hasNonChatOrigin = Array.isArray(mergedCalls) && mergedCalls.some(c => {
+      const o = String(c?.origin || c?.source || '').toLowerCase();
+      return Boolean(o && o !== 'chat' && o !== 'dialog' && o !== 'all');
+    });
+    const originFilterGroup = el('speed-origin-filter-group');
+    if (originFilterGroup) {
+      originFilterGroup.hidden = !hasNonChatOrigin;
+      if (!hasNonChatOrigin && speedOriginFilter !== 'all') {
+        speedOriginFilter = 'all';
+      }
+    }
     const bounds = speedRangeDays === 'custom' ? parseSpeedDateRange?.(speedDateRange) : null;
     const groups = typeof summarizeSpeedByModel === 'function'
       ? summarizeSpeedByModel(mergedCalls, {
@@ -44214,7 +45066,13 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       btnRehydrateInstallPython.hidden = !pyBlocked;
       btnRehydrateInstallPython.disabled = busy || unavailable;
     }
-    if (btnRehydrateEnable) btnRehydrateEnable.disabled = busy || unavailable || corrupt || modCfgCorrupt || pyBlocked;
+    if (btnRehydrateEnable) {
+      btnRehydrateEnable.disabled = busy || unavailable || corrupt || modCfgCorrupt || pyBlocked;
+      const alreadyActive = Boolean(d?.hookRegistered && d?.hookEnabled);
+      btnRehydrateEnable.className = alreadyActive
+        ? 'unlock-btn unlock-btn-secondary'
+        : 'unlock-btn unlock-btn-primary';
+    }
     if (btnRehydrateDisable) btnRehydrateDisable.disabled = busy || unavailable || corrupt || modCfgCorrupt || !d?.hookRegistered || !d?.hookEnabled;
     if (btnRehydrateRemove) btnRehydrateRemove.disabled = busy || unavailable || corrupt || (!d?.hookRegistered && !d?.scriptInstalled);
     if (rehydrateRemoveArmed && btnRehydrateRemove?.disabled) {
@@ -44252,6 +45110,18 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       rehydrateStatHook.textContent = unread
         ? t('rehydrate.status.unread')
         : (d.hookRegistered ? (d.hookEnabled ? t('rehydrate.state.hookEnabled') : t('rehydrate.state.hookDisabled')) : t('rehydrate.state.hookNone'));
+    }
+    const rehydrateSummaryLine = el('rehydrate-summary-line');
+    if (rehydrateSummaryLine) {
+      if (unread) {
+        rehydrateSummaryLine.textContent = t('rehydrate.summary.unread');
+      } else if (!d.pythonReady) {
+        rehydrateSummaryLine.textContent = t('rehydrate.summary.needPython');
+      } else if (d.hookRegistered && d.hookEnabled) {
+        rehydrateSummaryLine.textContent = t('rehydrate.summary.active', { ver: d.pythonVersion || '3.10+' });
+      } else {
+        rehydrateSummaryLine.textContent = t('rehydrate.summary.ready', { ver: d.pythonVersion || '3.10+' });
+      }
     }
     if (rehydrateStatScript) {
       rehydrateStatScript.textContent = unread
@@ -44693,6 +45563,51 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
     void applyBrandTitleSetting(selectedBrandTitle || currentBrandTitle);
   });
 
+  let lastWatchOnlyAsarGate = null;
+  function isMacHostPlatform() {
+    try {
+      const p = String(navigator?.platform || navigator?.userAgent || '');
+      return /mac|darwin/i.test(p);
+    } catch {
+      return false;
+    }
+  }
+  function applyPlatformRestartNotes() {
+    if (!isMacHostPlatform()) return;
+    const macNote = t('models.manualRestartMac');
+    for (const id of ['ctx-manual-restart-note', 'unlock-result-manual', 'enhance-global-manual-note']) {
+      const node = el(id);
+      if (node) node.textContent = macNote;
+    }
+  }
+  function applyWatchOnlyAsarGate(forceState) {
+    applyPlatformRestartNotes();
+    const gated = typeof forceState === 'boolean'
+      ? forceState
+      : (lastWatchOnlyAsarGate !== null
+        ? lastWatchOnlyAsarGate
+        : Boolean(hasLiveHttpBridge() && typeof window?.contextMeterAPI?.toggleModule !== 'function'));
+    lastWatchOnlyAsarGate = gated;
+    const sec = el('enhance-asar-guard-section');
+    const banner = el('enhance-asar-guard-banner');
+    if (sec) sec.setAttribute('data-watch-only', gated ? 'true' : 'false');
+    if (banner) banner.hidden = !gated;
+    const writeIds = [
+      'btn-enhance-preset-apply',
+      'btn-enhance-restore-all',
+      'btn-toggle-chinese-module',
+      'btn-apply-brand-title',
+      'btn-enhance-apply-prompt',
+      'btn-toggle-proxy-module',
+      'btn-save-proxy-config'
+    ];
+    for (const id of writeIds) {
+      const btn = el(id);
+      if (btn && gated) btn.disabled = true;
+    }
+  }
+  applyPlatformRestartNotes();
+
   async function refreshModulesDisplay({ forceProxySync = false } = {}) {
     const seq = ++modulesStatusReqSeq;
     try {
@@ -44782,6 +45697,15 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       const isChinesePartial = Boolean(disk.chinese && disk.chineseReady === false);
       const isProxyDiskReady = disk.proxyReady !== undefined ? Boolean(disk.proxyReady) : Boolean(disk.proxy);
       const isProxyPartial = Boolean(disk.proxy && disk.proxyReady === false);
+
+      // macOS / 免改盘热注入模式能力门禁：避免用户填写配置点下去后撞上 ASAR 改盘报错死循环
+      const isWatchOnlyNoAsar = Boolean(
+        hasLiveHttpBridge() &&
+        typeof window?.contextMeterAPI?.toggleModule !== 'function' &&
+        !isChineseDiskReady &&
+        !isProxyDiskReady
+      );
+      applyWatchOnlyAsarGate(isWatchOnlyNoAsar);
 
       if (chineseBadge) {
         if (!currentChineseEnabled) {
@@ -46408,15 +47332,20 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
       tcbRatioFill.style.width = `${pctNum.toFixed(1)}%`;
     }
     if (tcbNote) {
-      tcbNote.hidden = false;
       if (cs.cacheStatus === 'missing') {
+        tcbNote.hidden = false;
         tcbNote.textContent = t('tokens.cache.missingNote');
       } else if (cs.cacheStatus === 'zero_input') {
+        tcbNote.hidden = false;
         tcbNote.textContent = t('tokens.cache.zeroInputNote');
       } else if (cs.missingCount > 0) {
+        tcbNote.hidden = false;
         tcbNote.textContent = t('tokens.cache.partialNote', { n: cs.missingCount });
       } else {
+        tcbNote.hidden = true;
         tcbNote.textContent = t('tokens.cache.weightedNote');
+        const tcbWrap = el('token-cache-breakdown');
+        if (tcbWrap) tcbWrap.title = t('tokens.cache.weightedNote');
       }
     }
 
@@ -46749,6 +47678,16 @@ speedPkSelection = speedPkSelection.filter(v => v !== id);
           if (chkBeta) chkBeta.checked = allowBetaUpdates;
         }
         const savedTopbarMode = settingsRes.topbarMode || settingsRes.uiPreferences?.topbarMode;
+        const savedBarItems = settingsRes.barItems || settingsRes.uiPreferences?.barItems;
+        if (savedBarItems && typeof savedBarItems === 'object') {
+          barItemsPrefs = normalizeBarItemsPrefs(savedBarItems);
+          try {
+            if (typeof localStorage !== 'undefined') {
+              localStorage.setItem(BAR_ITEMS_STORAGE_KEY, JSON.stringify(barItemsPrefs));
+            }
+          } catch { }
+        }
+        applyBarItemsToDom();
         const savedPanelDockMode = settingsRes.panelDockMode || settingsRes.uiPreferences?.panelDockMode;
         const savedAutoHideCol = settingsRes.autoHideTopbarOnDockedPanel ?? settingsRes.uiPreferences?.autoHideTopbarOnDockedPanel;
         if (savedAutoHideCol !== undefined) {
@@ -47490,7 +48429,7 @@ var cumLockedKey = null;
       const slice = list.slice(c * 7, (c + 1) * 7);
       const mNum = slice[0].date.getMonth() + 1;
       if (mNum !== lastM) {
-        if (c - lastCol >= 3 && 52 - c >= 2) {
+        if (c - lastCol >= 3 && 52 - c >= 3) {
           monthMarkers.push({ month: mNum, colIdx: c });
           lastCol = c;
         }
@@ -47527,7 +48466,7 @@ var cumLockedKey = null;
     monthMarkers.forEach(mm => {
       const lbl = document.createElement('span');
       lbl.className = 'heat-month-item';
-      lbl.style.left = `${mm.colIdx * 13}px`;
+      lbl.style.left = `${((mm.colIdx / 52) * 100).toFixed(2)}%`;
       lbl.textContent = currentPanelLanguage === 'en' ? (shortMonthsEn[mm.month - 1] || `${mm.month}`) : `${mm.month}月`;
       monthsBox.appendChild(lbl);
     });
@@ -49377,6 +50316,23 @@ function aabbOverlaps(a, b, gap = 0) {
 }
 
 
+const COCKPIT_NARROW_PRIMARY_IDS = new Set([
+  'overview-kpi',
+  'token-breakdown',
+  'timing-speed',
+  'trend-pulse'
+]);
+
+function syncNarrowDetailsBarUi() {
+  const toggleBtn = el('btn-ctx-narrow-details-toggle');
+  const lbl = el('ctx-narrow-details-label');
+  const expanded = Boolean(state.narrowDetailsExpanded);
+  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  if (lbl) {
+    lbl.textContent = expanded ? t('session.narrow.collapseDetails') : t('session.narrow.expandDetails');
+  }
+}
+
 function applyCockpitLayoutToDom({ renderManager = true } = {}) {
   const layout = getCockpitLayout();
   const grid = el('ctx-bento-grid');
@@ -49397,6 +50353,8 @@ function applyCockpitLayoutToDom({ renderManager = true } = {}) {
       && grid.getAttribute?.('data-layout-engine') === 'skyline') return layout;
 
   const metrics = measureCockpitGrid(grid);
+  const narrowCollapsed = resolveCockpitWidthTier() === 'narrow' && !state.narrowDetailsExpanded;
+  syncNarrowDetailsBarUi();
   const cardsById = new Map();
   Array.from(grid.children || []).forEach(node => {
     const wId = node.getAttribute?.('data-widget-id');
@@ -49415,8 +50373,9 @@ function applyCockpitLayoutToDom({ renderManager = true } = {}) {
       else grid.appendChild?.(card);
     }
 
-    card.hidden = !cfg.visible;
-    card.style.display = cfg.visible ? '' : 'none';
+    const effectiveVisible = Boolean(cfg.visible) && (!narrowCollapsed || COCKPIT_NARROW_PRIMARY_IDS.has(cfg.id));
+    card.hidden = !effectiveVisible;
+    card.style.display = effectiveVisible ? '' : 'none';
     card.setAttribute?.('data-span', String(cfg.span));
     card.setAttribute?.('data-height-mode', cfg.height);
     card.classList?.remove?.('is-height-compact', 'is-height-standard', 'is-height-expanded');
@@ -49433,7 +50392,7 @@ function applyCockpitLayoutToDom({ renderManager = true } = {}) {
       heightBtn.textContent = t(`session.widget.height.${cfg.height}`);
       heightBtn.title = t('session.widget.heightTitle');
     }
-    if (cfg.visible) packItems.push({ cfg, card, fixedHeight });
+    if (effectiveVisible) packItems.push({ cfg, card, fixedHeight });
   }
 
   applySkylineLayout(grid, packItems, metrics);
@@ -49647,6 +50606,10 @@ function toggleCockpitWidgetVisibility(widgetId, forceVisible = null) {
 
 function revealAndScrollToCockpitWidget(widgetId, { flash = true } = {}) {
   if (!COCKPIT_VALID_WIDGET_IDS.has(widgetId)) return null;
+  if (resolveCockpitWidthTier() === 'narrow' && !COCKPIT_NARROW_PRIMARY_IDS.has(widgetId) && !state.narrowDetailsExpanded) {
+    state.narrowDetailsExpanded = true;
+    applyCockpitLayoutToDom({ renderManager: false });
+  }
   const cur = getCockpitLayout();
   const target = cur.widgets.find(w => w.id === widgetId);
   if (target && !target.visible) {
@@ -52565,7 +53528,10 @@ function renderKpiLinkagePills(tl, breakdown) {
     { key: 'subagents', label: t('session.kpi.subagents'), count: subCount, widgetId: 'agent-collab' }
   ];
 
-  for (const p of pills) {
+  const visiblePills = pills.filter(p => p.count > 0);
+  const renderList = visiblePills.length > 0 ? visiblePills : [];
+  wrap.hidden = renderList.length === 0;
+  for (const p of renderList) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'ctx-kpi-link-pill';
@@ -53452,8 +54418,9 @@ function renderCrossSessionInsightsSection() {
       const top = document.createElement('div');
       top.className = 'ctx-radar-top';
       const titleEl = document.createElement('strong');
-      titleEl.style.cssText = 'font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
+      titleEl.style.cssText = 'flex:1 1 auto;display:block;font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;';
       titleEl.textContent = sa.title || (sa.cascadeId ? sa.cascadeId.slice(0, 12) : 'session');
+      titleEl.title = sa.title || '';
       const dateSp = document.createElement('span');
       dateSp.style.cssText = 'font-size:10px;color:var(--ag-text-muted);flex-shrink:0;';
       dateSp.textContent = sa.date || '—';
@@ -53542,11 +54509,11 @@ function initCrossSessionInsightsControls() {
     const tipPct = el('ctx-tip-pct');
     const tipDetail = el('ctx-tip-detail');
 
-    // 区分常态颜色与高占用告警状态
+    // 区分常态颜色与高占用告警状态（<=50% 天青蓝 / 50–80% 琥珀橙 / >80% 珊瑚红）
     let occupancy = 'normal';
-    if (danger || (pct != null && pct >= 90)) {
+    if (danger || (pct != null && pct > 80)) {
       occupancy = 'danger';
-    } else if ((pct != null && pct >= 75) || stale) {
+    } else if ((pct != null && pct > 50) || stale) {
       occupancy = 'warn';
     }
     host.setAttribute('data-occupancy', occupancy);
@@ -55281,6 +56248,7 @@ function initCrossSessionInsightsControls() {
           const prevTier = state.ctxWidthTier;
           const nextTier = syncContextPanelContainerWidthTier();
           if (prevTier !== nextTier && !pEl.hidden && activeContextTab === 'session') {
+            if (typeof applyCockpitLayoutToDom === 'function') applyCockpitLayoutToDom({ renderManager: false });
             renderContextTrendCard();
           }
         });
@@ -55632,14 +56600,14 @@ function initCrossSessionInsightsControls() {
 
   function getContextUsageThresholds() {
     return {
-      warnThreshold: state.customWarnThreshold ?? 75,
-      dangerThreshold: state.customDangerThreshold ?? 90
+      warnThreshold: state.customWarnThreshold ?? 50,
+      dangerThreshold: state.customDangerThreshold ?? 80
     };
   }
 
   /**
    * 阈值与分档的唯一来源：顶栏进度条与「会话总览与关键指标」#ctx-ov-pct-summary 共用。
-   * 6 档：unknown（无数据） / safe <warn / moderate >=50 / warn >=warnThreshold / danger >=dangerThreshold / full >=100
+   * <=50% safe（天青蓝） / 50–80% warn（琥珀橙） / >80% danger（珊瑚红） / >=100% full
    */
   const CONTEXT_USAGE_TIERS = ['unknown', 'safe', 'moderate', 'warn', 'danger', 'full'];
 
@@ -55650,9 +56618,8 @@ function initCrossSessionInsightsControls() {
     if (rawPct === null || rawPct === undefined || !Number.isFinite(pct)) return 'unknown';
     if (opts.limitValid === false) return 'unknown';
     if (pct >= 100) return 'full';
-    if (pct >= Number(dangerThreshold)) return 'danger';
-    if (pct >= Number(warnThreshold)) return 'warn';
-    if (pct >= 50) return 'moderate';
+    if (pct > Number(dangerThreshold)) return 'danger';
+    if (pct > Number(warnThreshold)) return 'warn';
     return 'safe';
   }
 
@@ -55843,7 +56810,7 @@ function initCrossSessionInsightsControls() {
         const tierKey = `session.ov.tier.${usageTier}`;
         ovPctSummaryEl.textContent = usageTier === 'full'
           ? `${usedPctRaw.toFixed(1)}% · ${t(tierKey)}`
-          : `${usedPctRaw.toFixed(1)}% · ${t(tierKey, { pct: remPct.toFixed(1) })}`;
+          : t(tierKey, { pct: remPct.toFixed(1) });
       } else {
         ovPctSummaryEl.textContent = '—';
       }
@@ -59272,24 +60239,21 @@ function initCrossSessionInsightsControls() {
       return t('quota.est.coverageIncomplete');
     }
     if (est.estRemainingTokens != null && est.estRemainingShort) {
-      let basisKey = 'quota.est.basisCached';
-      if (est.estBasis === 'stale_with_divergence' || est.estSource === 'unreliable_cached') {
-        basisKey = 'quota.est.basisStaleDivergence';
-      } else if (est.estBasis === 'delta_calibrated' && est.estSource === 'delta') {
-        basisKey = 'quota.est.basisDelta';
-      } else if (est.estBasis === 'cycle_estimated' && est.estSource === 'cycle') {
-        basisKey = 'quota.est.basisCycle';
-      }
       const mainPart = t('quota.est.approx', { tokens: est.estRemainingShort });
-      const basisPart = t(basisKey);
-      const mixedPart = est.mixedPoolModels ? ` (${t('quota.est.mixedModels')})` : '';
+      const isStaleWarn = est.estBasis === 'stale_with_divergence' || est.estSource === 'unreliable_cached';
       const core = typeof __AGContextMeterCore !== 'undefined' ? __AGContextMeterCore : null;
       const usedShort = est.cycleTokensUsed > 0 && core?.formatApproxTokensShort
         ? core.formatApproxTokensShort(est.cycleTokensUsed)
         : null;
+      if (isStaleWarn) {
+        const warnPart = t('quota.est.basisStaleDivergence');
+        return usedShort
+          ? `${mainPart} · ${warnPart} · ${t('quota.est.cycleUsed', { used: usedShort })}`
+          : `${mainPart} · ${warnPart}`;
+      }
       return usedShort
-        ? `${mainPart} · ${basisPart}${mixedPart} · ${t('quota.est.cycleUsed', { used: usedShort })}`
-        : `${mainPart} · ${basisPart}${mixedPart}`;
+        ? `${mainPart} · ${t('quota.est.cycleUsed', { used: usedShort })}`
+        : mainPart;
     }
     return t('quota.est.waiting');
   }
@@ -60490,11 +61454,18 @@ function initCrossSessionInsightsControls() {
           np.className = 'quota-chip-noperm';
           np.textContent = t('quota.short.no_permission');
           chip.appendChild(np);
-        } else if (m.noticeText) {
+        } else if (m.noticeText || m.noticeTitle) {
+          const rawTag = String(m.noticeTitle || m.noticeText || '').trim();
+          let displayTag = rawTag || 'Notice';
+          if (/^(?:new|新建)$/i.test(rawTag)) {
+            displayTag = currentPanelLanguage === 'en' ? 'NEW' : (currentPanelLanguage === 'zh-TW' ? '新款' : '新品');
+          } else if (/^leaving\s+soon$/i.test(rawTag)) {
+            displayTag = t('quota.badge.leavingSoon');
+          }
           const nt = document.createElement('span');
           nt.className = 'quota-chip-notice';
-          nt.title = m.noticeText;
-          nt.textContent = m.noticeTitle || 'Notice';
+          nt.title = m.noticeText || displayTag;
+          nt.textContent = displayTag;
           chip.appendChild(nt);
         }
         chipNodes.push(chip);
@@ -60521,12 +61492,14 @@ function initCrossSessionInsightsControls() {
       setQuotaTextIfChanged(curPoolEl, view.currentModel?.poolTitle ? `${view.currentModel.poolTitle}` : '');
     }
     if (curEstEl) {
+      // 当下方额度轨道已包含同一主窗口的剩余 Token 估算时，避免在顶部重复显示两遍
+      const bucketHasEst = Array.isArray(matchedPoolObj?.buckets) && matchedPoolObj.buckets.some(b => b?.tokenEstimate && b.tokenEstimate.estRemainingTokens != null);
       const curEstText = !view.currentModel?.noPermission && matchedPoolObj?.primaryBucket?.tokenEstimate
         ? formatBucketTokenEstimateLine(matchedPoolObj.primaryBucket.tokenEstimate)
         : '';
       if (curEstText) {
-        setQuotaHiddenIfChanged(curEstEl, false);
         setQuotaTextIfChanged(curEstEl, curEstText);
+        setQuotaHiddenIfChanged(curEstEl, bucketHasEst);
       } else {
         setQuotaHiddenIfChanged(curEstEl, true);
         setQuotaTextIfChanged(curEstEl, '');
@@ -60557,11 +61530,15 @@ function initCrossSessionInsightsControls() {
         setQuotaTextIfChanged(curAlertEl, view.currentModel.unavailabilityReason);
       } else if (
         view.currentModel?.noticeText &&
-        !/^(?:new|beta|preview|updated|notice|recommended)$/i.test(String(view.currentModel.noticeText).trim())
+        !/^(?:new|新建|beta|preview|updated|notice|recommended)$/i.test(String(view.currentModel.noticeText).trim())
       ) {
         setQuotaHiddenIfChanged(curAlertEl, false);
         setQuotaAttrIfChanged(curAlertEl, 'data-kind', 'notice');
-        setQuotaTextIfChanged(curAlertEl, `Notice: ${view.currentModel.noticeText}`);
+        let cleanedNotice = String(view.currentModel.noticeText).replace(/^Notice:\s*/i, '').trim();
+        if (currentPanelLanguage !== 'en' && /^For most deep reasoning and complex problems\.?$/i.test(cleanedNotice)) {
+          cleanedNotice = currentPanelLanguage === 'zh-TW' ? '適用於深度推理與複雜問題' : '适用于深度推理与复杂问题';
+        }
+        setQuotaTextIfChanged(curAlertEl, `${t('quota.alert.prefix')}${cleanedNotice}`);
       } else {
         setQuotaHiddenIfChanged(curAlertEl, true);
       }
@@ -61800,7 +62777,25 @@ function initCrossSessionInsightsControls() {
       }
     }
 
-    // 5. ELV-52 保活协议证据与安全控制
+    // 4.5 更新多账号折叠抽屉摘要徽标 & 空对照区隐藏
+    const acctSummaryPill = el('quota-accounts-summary-pill');
+    if (acctSummaryPill) {
+      const acctCount = Array.isArray(ov.accounts) ? ov.accounts.length : 0;
+      const autoOn = Boolean(ov.autoSwitch?.enabled);
+      acctSummaryPill.textContent = t('accounts.summaryPill', {
+        n: acctCount,
+        state: autoOn ? t('accounts.summaryOn') : t('accounts.summaryOff')
+      });
+      acctSummaryPill.className = `key-pill ${autoOn ? 'pill-ok' : 'pill-muted'}`;
+    }
+    const compareWrap = el('quota-compare-wrap');
+    if (compareWrap) {
+      const hasIntervals = Array.isArray(ov.quotaIntervals) && ov.quotaIntervals.length > 0;
+      compareWrap.hidden = !hasIntervals;
+    }
+
+    // 5. ELV-52 保活安全控制（默认关闭时不向普通用户暴露 310 字研发协议核查与对照实验备忘录）
+    const kaWrap = el('quota-keepalive-wrap');
     const kaPill = el('keepalive-status-pill');
     const kaProto = el('keepalive-protocol-summary');
     const kaExp = el('keepalive-experiment-summary');
@@ -61808,10 +62803,11 @@ function initCrossSessionInsightsControls() {
     const kaStopBtn = el('btn-keepalive-stop');
     const ka = ov.keepalive || {};
     const ks = ov.keepaliveState || {};
+    if (kaWrap) kaWrap.hidden = !ks.running;
     if (kaPill) {
       kaPill.textContent = ks.running
         ? (isEn ? 'Running' : (isTw ? '保活執行中' : '保活运行中'))
-        : (isEn ? 'Unverified · Off' : (isTw ? '待驗證 · 預設關閉' : '待验证 · 默认关闭'));
+        : (isEn ? 'Off' : (isTw ? '預設關閉' : '默认关闭'));
       kaPill.className = `key-pill ${ks.running ? 'pill-warn' : 'pill-muted'}`;
     }
     if (kaProto && ov.protocolEvidence) {
@@ -62453,7 +63449,7 @@ function initCrossSessionInsightsControls() {
   }
 
   globalThis.__AGContextMeter = {
-    buildId: 'f94b0c73f9910da5',
+    buildId: 'd2b6f2c0f278bcaf',
     version: METER_RENDERER_VERSION,
     ensureAlive: () => {
       if (state.disposed) return false;
@@ -63133,6 +64129,11 @@ function initCrossSessionInsightsControls() {
     setRadialTopbarEnabledForTest: (enabled, opts) => setRadialTopbarEnabled(enabled, opts),
     setRadialBottombarEnabledForTest: (enabled, opts) => setRadialBottombarEnabled(enabled, opts),
     setRadialOrbHiddenForTest: (hidden, opts) => setRadialOrbHidden(hidden, opts),
+    getBarItemsStateForTest: () => ({
+      topbar: { ...barItemsPrefs.topbar },
+      bottombar: { ...barItemsPrefs.bottombar }
+    }),
+    setBarItemVisibleForTest: (barKey, itemKey, visible, opts) => setBarItemVisible(barKey, itemKey, visible, opts),
     openRadialMenuForTest: (mode, anchorNode) => openRadialMenu(mode, anchorNode),
     snapCockpitSpanForTest: (raw, tier) => (typeof snapCockpitSpan === 'function' ? snapCockpitSpan(raw, tier) : null),
     applyCockpitLayoutForTest: () => (typeof applyCockpitLayoutToDom === 'function'

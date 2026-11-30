@@ -313,7 +313,7 @@
     };
   }
 
-  const DECORATIVE_BADGE_TAG_RE = /^(new|beta|preview|alpha|experimental|recommended|updated|hot|popular|最新|预览|預覽|推荐|推薦)$/i;
+  const DECORATIVE_BADGE_TAG_RE = /^(new|beta|preview|alpha|experimental|recommended|updated|hot|popular|最新|新建|预览|預覽|推荐|推薦)$/i;
 
   /**
    * 判断模型角标文本是否仅为装饰性标签，不能作为不可用或故障原因

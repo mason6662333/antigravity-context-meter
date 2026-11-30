@@ -4363,6 +4363,9 @@ function getPluginSettings(options = {}) {
     panelLanguageExplicit: hasExplicitPanelLanguage,
     showTurnFooterStats: uiPrefs.showTurnFooterStats === true,
     showComposerQuotaSummary: uiPrefs.showComposerQuotaSummary === true,
+    barItems: (uiPrefs.barItems && typeof uiPrefs.barItems === 'object' && !Array.isArray(uiPrefs.barItems))
+      ? uiPrefs.barItems
+      : null,
     cliAccountEmail: uiPrefs.cliAccountEmail || null,
     accounts: settings.accounts || {},
     updatedAt: settings.updatedAt || '',
@@ -4556,6 +4559,33 @@ function savePluginSettings(payload = {}, options = {}) {
   }
   if (typeof payload.showComposerQuotaSummary === 'boolean') {
     topLevelUiPrefs.showComposerQuotaSummary = payload.showComposerQuotaSummary;
+  }
+  const rawBarItems = (payload.barItems && typeof payload.barItems === 'object' && !Array.isArray(payload.barItems))
+    ? payload.barItems
+    : ((payload.uiPreferences?.barItems && typeof payload.uiPreferences.barItems === 'object' && !Array.isArray(payload.uiPreferences.barItems))
+      ? payload.uiPreferences.barItems
+      : null);
+  if (rawBarItems) {
+    const sanitizeBarSection = (sec, keys) => {
+      const out = {};
+      if (sec && typeof sec === 'object') {
+        for (const k of keys) {
+          if (typeof sec[k] === 'boolean') out[k] = sec[k];
+        }
+      }
+      return out;
+    };
+    const nextBarItems = {
+      topbar: {
+        ...(settings.uiPreferences?.barItems?.topbar || {}),
+        ...sanitizeBarSection(rawBarItems.topbar, ['quota', 'context', 'speed', 'tokens', 'cli'])
+      },
+      bottombar: {
+        ...(settings.uiPreferences?.barItems?.bottombar || {}),
+        ...sanitizeBarSection(rawBarItems.bottombar, ['speed', 'tokens', 'context', 'quota', 'status'])
+      }
+    };
+    topLevelUiPrefs.barItems = nextBarItems;
   }
   if (typeof payload.cliAccountEmail === 'string') {
     topLevelUiPrefs.cliAccountEmail = payload.cliAccountEmail.trim() || null;

@@ -153,7 +153,7 @@
       const slice = list.slice(c * 7, (c + 1) * 7);
       const mNum = slice[0].date.getMonth() + 1;
       if (mNum !== lastM) {
-        if (c - lastCol >= 3 && 52 - c >= 2) {
+        if (c - lastCol >= 3 && 52 - c >= 3) {
           monthMarkers.push({ month: mNum, colIdx: c });
           lastCol = c;
         }
@@ -190,7 +190,7 @@
     monthMarkers.forEach(mm => {
       const lbl = document.createElement('span');
       lbl.className = 'heat-month-item';
-      lbl.style.left = `${mm.colIdx * 13}px`;
+      lbl.style.left = `${((mm.colIdx / 52) * 100).toFixed(2)}%`;
       lbl.textContent = currentPanelLanguage === 'en' ? (shortMonthsEn[mm.month - 1] || `${mm.month}`) : `${mm.month}月`;
       monthsBox.appendChild(lbl);
     });

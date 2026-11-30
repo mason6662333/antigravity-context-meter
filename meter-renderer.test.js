@@ -6743,30 +6743,31 @@ test('弹窗顶栏布局回迁: 简繁EN语言切换、GitHub入口与检查更�
   const api = h.sandbox.__AGContextMeter;
 
   try {
-    // 1. 结构与位置断言：读取 template.html 验证 #panel 标题栏容器包含回迁的组件
+    // 1. 精简顶栏断言：顶栏仅保留高频核心控件（宽屏展开 / 主题 / 关闭），低频入口迁入「配置 -> 关于与更新」且全页唯一
     const templatePath = path.resolve(__dirname, 'src/renderer/template.html');
     const templateHtml = fs.readFileSync(templatePath, 'utf8');
     const panelHeaderMatch = templateHtml.match(/<section id="panel"[\s\S]*?<div id="view-context">/);
     assert.ok(panelHeaderMatch, '必须存在 #panel 顶部区域');
     const headerHtml = panelHeaderMatch[0];
 
-    assert.ok(headerHtml.includes('id="panel-lang-top-segmented"'), '顶栏必须包含三语言分段按钮');
-    assert.ok(headerHtml.includes('id="btn-top-lang-zh-CN"'), '顶栏必须包含简中按钮');
-    assert.ok(headerHtml.includes('id="btn-top-lang-zh-TW"'), '顶栏必须包含繁中按钮');
-    assert.ok(headerHtml.includes('id="btn-top-lang-en"'), '顶栏必须包含EN按钮');
-    assert.ok(headerHtml.includes('id="btn-github-repo"'), '顶栏必须包含 GitHub 按钮');
-    assert.ok(headerHtml.includes('id="btn-check-update"'), '顶栏必须包含检查更新按钮');
+    assert.ok(headerHtml.includes('id="btn-open-right-panel"'), '顶栏必须包含右侧展开按钮');
     assert.ok(headerHtml.includes('id="theme-toggle"'), '顶栏必须包含主题切换按钮');
     assert.ok(headerHtml.includes('id="close"'), '顶栏必须包含关闭按钮');
+    assert.equal(headerHtml.includes('id="panel-lang-top-segmented"'), false, '低频语言切换不应拥挤在顶栏');
 
-    // 2. 配置页清理断言：配置页内不得存在重复的语言分段按钮和重复的 GitHub/更新按钮
-    const settingsPaneMatch = templateHtml.match(/<div id="pane-ctx-settings"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/);
-    assert.ok(settingsPaneMatch, '必须存在配置页容器');
-    const settingsHtml = settingsPaneMatch[0];
-    assert.equal(settingsHtml.includes('id="panel-lang-top-segmented"'), false, '配置页内不得残留重复的语言分段按钮');
-    assert.equal(settingsHtml.includes('id="btn-top-lang-zh-CN"'), false, '配置页内不得残留重复简中按钮');
-    assert.equal(settingsHtml.includes('id="btn-check-update"'), false, '配置页卡片内不得残留重复检查更新按钮');
-    assert.equal(settingsHtml.includes('id="btn-github-repo"'), false, '配置页卡片内不得残留重复 GitHub 按钮');
+    // 2. 关于与更新子页断言：三语分段器、GitHub 仓库与检查更新按钮收纳在关于子页且无重复定义
+    const aboutPaneMatch = templateHtml.match(/<div id="settings-pane-about"[\s\S]*?id="check-allow-beta-updates"/);
+    assert.ok(aboutPaneMatch, '必须存在配置页「关于与更新」子页容器');
+    const aboutHtml = aboutPaneMatch[0];
+    assert.ok(aboutHtml.includes('id="panel-lang-top-segmented"'), '关于子页必须包含三语言分段按钮');
+    assert.ok(aboutHtml.includes('id="btn-top-lang-zh-CN"'), '关于子页必须包含简中按钮');
+    assert.ok(aboutHtml.includes('id="btn-top-lang-zh-TW"'), '关于子页必须包含繁中按钮');
+    assert.ok(aboutHtml.includes('id="btn-top-lang-en"'), '关于子页必须包含EN按钮');
+    assert.ok(aboutHtml.includes('id="btn-github-repo"'), '关于子页必须包含 GitHub 按钮');
+    assert.ok(aboutHtml.includes('id="btn-check-update"'), '关于子页必须包含检查更新按钮');
+    assert.equal((templateHtml.match(/id="panel-lang-top-segmented"/g) || []).length, 1, '语言切换全页唯一不重复');
+    assert.equal((templateHtml.match(/id="btn-check-update"/g) || []).length, 1, '检查更新按钮全页唯一不重复');
+    assert.equal((templateHtml.match(/id="btn-github-repo"/g) || []).length, 1, 'GitHub 按钮全页唯一不重复');
 
     // 3. 点击可用性验证：点击 GitHub 入口
     const btnGithub = h.elements.get('btn-github-repo');
@@ -10005,8 +10006,12 @@ test('v0.9.0 三项 UI 精修: 独立顶层挂载至 body 末尾 + 快捷隐藏�
     assert.ok(radialHost && meterHost);
     assert.equal(env1.body.lastElementChild, radialHost, '#ag-context-meter-radial-host 必须位于 document.body 末尾');
     assert.match(radialHost.style.cssText, /position:\s*fixed/i);
-    assert.match(radialHost.style.cssText, /inset:\s*0/i);
+    assert.match(radialHost.style.cssText, /top:\s*0/i);
+    assert.match(radialHost.style.cssText, /left:\s*0/i);
+    assert.match(radialHost.style.cssText, /width:\s*0/i);
+    assert.match(radialHost.style.cssText, /height:\s*0/i);
     assert.match(radialHost.style.cssText, /pointer-events:\s*none/i);
+    assert.doesNotMatch(radialHost.style.cssText, /-webkit-app-region:\s*no-drag/i);
     assert.equal(radialHost.style.zIndex, '2147483000');
 
     const radialShadow = radialHost.shadowRoot;

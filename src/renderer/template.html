@@ -21,8 +21,9 @@
   aria-describedby="context-tooltip" aria-expanded="false">
   <span class="ag-ring-morph-wrap">
     <svg id="ring-svg" class="ring-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-      <circle id="ring-track" class="ring-track" cx="9" cy="9" r="6.5" fill="none" stroke-width="2.1"></circle>
-      <circle id="ring-fill" class="ring-fill" cx="9" cy="9" r="6.5" fill="none" stroke-width="2.1"
+      <circle class="ring-backdrop" cx="9" cy="9" r="6.5" stroke="none"></circle>
+      <circle id="ring-track" class="ring-track" cx="9" cy="9" r="6.5" fill="none" stroke-width="1.8"></circle>
+      <circle id="ring-fill" class="ring-fill" cx="9" cy="9" r="6.5" fill="none" stroke-width="2.15"
         stroke-linecap="round" transform="rotate(-90 9 9)" stroke-dasharray="3.2 4.97"></circle>
     </svg>
     <svg id="badge-radial-close-svg" class="ag-ring-close-svg" width="14" height="14" viewBox="0 0 24 24" fill="none"
@@ -285,40 +286,13 @@
         data-i18n-title="header.versionBtn.title">0.9.0</span>
     </div>
     <div class="panel-header-actions ctx-header-actions">
-      <!-- 插件面板三语言快速切换分段按钮 -->
-      <div id="panel-lang-top-segmented" class="ctx-segmented ctx-lang-top-segmented" role="group" aria-label="插件面板语言"
-        data-i18n-aria="settings.panelLang.aria">
-        <button id="btn-top-lang-zh-CN" class="ctx-seg-btn active" type="button" data-panel-lang="zh-CN" title="简体中文"
-          aria-label="简体中文">简</button>
-        <button id="btn-top-lang-zh-TW" class="ctx-seg-btn" type="button" data-panel-lang="zh-TW" title="繁體中文"
-          aria-label="繁體中文">繁</button>
-        <button id="btn-top-lang-en" class="ctx-seg-btn" type="button" data-panel-lang="en" title="English"
-          aria-label="English">EN</button>
-      </div>
-      <button id="btn-github-repo" class="panel-icon-btn" type="button" aria-label="打开 GitHub 仓库"
-        data-i18n-aria="header.github.aria" title="打开 GitHub 仓库" data-i18n-title="header.github.aria">
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor">
-          <path
-            d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z">
-          </path>
-        </svg>
-      </button>
-      <button id="btn-check-update" class="panel-icon-btn update-btn" type="button" aria-label="检查插件更新"
-        data-i18n-aria="header.update.aria" title="检查插件更新" data-i18n-title="header.update.aria"
-        style="position:relative">
-        <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6"
-          stroke-linecap="round" stroke-linejoin="round">
-          <path d="M14 8A6 6 0 1 1 8 2M14 2v6h-6"></path>
-        </svg>
-        <span id="update-badge-dot" class="update-badge-dot" style="display:none"></span>
-      </button>
-      <button id="theme-toggle" class="panel-icon-btn" type="button" aria-label="切换浅色/深色主题"
-        data-i18n-aria="header.theme.aria" title="当前：跟随IDE（点击切换：浅色 / 深色 / 自动）"
-        data-i18n-title="header.theme.title">🌓</button>
       <button id="btn-open-right-panel" class="panel-icon-btn" type="button" aria-label="在右侧打开当前会话"
         data-i18n-aria="settings.dock.openRightAria" title="在右侧打开并定位当前会话"
         data-i18n-title="settings.dock.openRightTitle">◫</button>
-      <button id="btn-quick-settings" class="panel-icon-btn" type="button" aria-label="配置"
+      <button id="theme-toggle" class="panel-icon-btn" type="button" aria-label="切换浅色/深色主题"
+        data-i18n-aria="header.theme.aria" title="当前：跟随IDE（点击切换：浅色 / 深色 / 自动）"
+        data-i18n-title="header.theme.title">🌓</button>
+      <button id="btn-quick-settings" class="panel-icon-btn" type="button" hidden aria-label="配置"
         data-i18n-aria="settings.quickSettings" title="配置与首选项" data-i18n-title="settings.quickSettings">⚙️</button>
       <button id="close" class="panel-icon-btn" type="button" aria-label="收起详情"
         data-i18n-aria="header.close.aria">×</button>
@@ -1238,6 +1212,15 @@
         </section>
 
       </div>
+
+      <!-- 窄浮层态底部工程明细按需展开条（宽屏/侧栏态自动隐藏） -->
+      <div id="ctx-narrow-details-bar" class="ctx-narrow-details-bar">
+        <button id="btn-ctx-narrow-details-toggle" class="ctx-narrow-details-toggle" type="button" aria-expanded="false">
+          <span id="ctx-narrow-details-label" data-i18n="session.narrow.expandDetails">▸ 展开工程明细与排障（解剖 / 轨迹 / 文件 / 命令）</span>
+        </button>
+        <button id="btn-ctx-narrow-open-wide" class="ctx-narrow-wide-btn" type="button"
+          data-i18n="session.narrow.openWide" title="在右侧宽屏侧栏打开完整驾驶舱">宽屏 ◫</button>
+      </div>
     </div>
 
     <!-- 分页 2: 模型设置 -->
@@ -1309,7 +1292,7 @@
           <button id="btn-ctx-back-current" class="ctx-mini-link-btn" type="button" hidden title="回到当前会话正在使用的模型"
             data-i18n="panel.ctx.backCurrent" data-i18n-title="panel.ctx.backCurrentTitle">回到当前模型</button>
         </div>
-        <div class="ctx-selector-hint" data-i18n="panel.ctx.viewModelHint">仅查看模型配置与实测数据；切换聊天模型请在输入框右侧选择。</div>
+        <div class="ctx-selector-hint" data-i18n="panel.ctx.viewModelHint">仅查看模型配置与实测数据；切换聊天模型请在输入框左下角选择。</div>
       </div>
 
       <!-- 4. 模型列表（按厂商分组，仅在分别设置模式下呈现） -->
@@ -1360,57 +1343,59 @@
           </div>
         </div>
 
-        <!-- 模型能力与当前生效参考（紧邻预算设置区，不隐藏） -->
-        <div class="ctx-cap-ref-card" id="ctx-capability-ref">
-          <div class="ctx-cap-ref-grid">
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.window">模型总窗口</span>
-              <span class="ctx-cap-val" id="ctx-cap-window">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.output">最大输出</span>
-              <span class="ctx-cap-val" id="ctx-cap-output">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.modelMax">模型理论输入上限</span>
-              <span class="ctx-cap-val" id="ctx-cap-model-max">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.clientPolicy">当前客户端限制</span>
-              <span class="ctx-cap-val" id="ctx-cap-client-policy">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.defaultCap">当前策略默认预算</span>
-              <span class="ctx-cap-val" id="ctx-cap-default">—</span>
-            </div>
-            <div class="ctx-cap-item">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.range">当前可采纳输入范围</span>
-              <span class="ctx-cap-val" id="ctx-cap-range">16,384 – 2,097,152</span>
-            </div>
-            <div class="ctx-cap-item ctx-cap-item-wide">
-              <span class="ctx-cap-lbl" data-i18n="models.cap.formulaLbl">来源与计算说明</span>
-              <span class="ctx-cap-sub" id="ctx-cap-formula">—</span>
-            </div>
-          </div>
-          <div class="ctx-cap-verify-strip" id="ctx-cap-verify-strip">
-            <span class="ctx-cap-v-cell"><em data-i18n="models.cap.saved">已保存</em> <strong
-                id="ctx-ref-saved">—</strong></span>
-            <span class="ctx-cap-v-cell"><em data-i18n="models.cap.sent">最近请求携带</em> <strong id="ctx-ref-sent"
-                data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
-            <span class="ctx-cap-v-cell"><em data-i18n="models.cap.adopted">后端实际采用</em> <strong id="ctx-ref-adopted"
-                data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
-          </div>
-          <div class="ctx-unified-proj" id="ctx-unified-projection" hidden></div>
-        </div>
+        <!-- 紧凑概括条：一行给出核心能力边界，完整 7 格技术参数收进下方抽屉 -->
+        <div id="ctx-cap-compact-line" class="ctx-cap-compact-line">—</div>
 
-        <!-- 折叠抽屉：详细信息（配置来源、请求参数、底座状态、实测预算） -->
+        <!-- 折叠抽屉：详细信息（模型能力边界、配置来源、请求参数、实测预算） -->
         <div class="ctx-card-details-drawer">
           <button id="btn-toggle-card-details" class="drawer-trigger ctx-card-drawer-trigger" aria-expanded="false"
             type="button">
-            <span class="drawer-trigger-left" data-i18n="models.card.detailsToggle">详细信息（配置来源、请求参数与预算验证）</span>
-            <span id="ctx-card-drawer-arrow" class="drawer-arrow" data-i18n="session.techDrawer.expand">▼ 点击展开明细</span>
+            <span class="drawer-trigger-left" data-i18n="models.card.detailsToggle">详细参数与生效核验</span>
+            <span id="ctx-card-drawer-arrow" class="drawer-arrow" data-i18n="drawer.expand">▼ 展开</span>
           </button>
           <div id="ctx-card-drawer-body" class="drawer-body ctx-card-drawer-body" style="display:none;">
+            <!-- 模型能力与当前生效参考（完整参数移入抽屉） -->
+            <div class="ctx-cap-ref-card" id="ctx-capability-ref">
+              <div class="ctx-cap-ref-grid">
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.window">模型总窗口</span>
+                  <span class="ctx-cap-val" id="ctx-cap-window">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.output">最大输出</span>
+                  <span class="ctx-cap-val" id="ctx-cap-output">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.modelMax">模型理论输入上限</span>
+                  <span class="ctx-cap-val" id="ctx-cap-model-max">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.clientPolicy">当前客户端限制</span>
+                  <span class="ctx-cap-val" id="ctx-cap-client-policy">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.defaultCap">当前策略默认预算</span>
+                  <span class="ctx-cap-val" id="ctx-cap-default">—</span>
+                </div>
+                <div class="ctx-cap-item">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.range">当前可采纳输入范围</span>
+                  <span class="ctx-cap-val" id="ctx-cap-range">16,384 – 2,097,152</span>
+                </div>
+                <div class="ctx-cap-item ctx-cap-item-wide">
+                  <span class="ctx-cap-lbl" data-i18n="models.cap.formulaLbl">来源与计算说明</span>
+                  <span class="ctx-cap-sub" id="ctx-cap-formula">—</span>
+                </div>
+              </div>
+              <div class="ctx-cap-verify-strip" id="ctx-cap-verify-strip">
+                <span class="ctx-cap-v-cell"><em data-i18n="models.cap.saved">已保存</em> <strong
+                    id="ctx-ref-saved">—</strong></span>
+                <span class="ctx-cap-v-cell"><em data-i18n="models.cap.sent">最近请求携带</em> <strong id="ctx-ref-sent"
+                    data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
+                <span class="ctx-cap-v-cell"><em data-i18n="models.cap.adopted">后端实际采用</em> <strong id="ctx-ref-adopted"
+                    data-i18n="models.cap.noneVerified">尚无本次验证</strong></span>
+              </div>
+              <div class="ctx-unified-proj" id="ctx-unified-projection" hidden></div>
+            </div>
             <div class="ctx-card-metrics">
               <div class="ctx-metric-row ctx-metric-saved">
                 <span class="ctx-metric-label" data-i18n="models.card.saved">已保存</span>
@@ -1525,7 +1510,7 @@
 
         <div id="ctx-reset-notice" class="ctx-reset-notice" hidden></div>
 
-        <div class="ctx-plain-help">
+        <div class="ctx-plain-help" hidden>
           <div data-i18n="models.help.line1">保存：记住当前模型的设置。底座引擎：一次性解除 256K 限制并启用动态跟随。</div>
           <div data-i18n="models.help.line2">各模型根据保存的设置独立生效，多会话与模型切换互不干扰。</div>
         </div>
@@ -1620,8 +1605,8 @@
       <div id="speed-filter-bar" class="ctx-speed-filterbar">
         <div class="ctx-segmented ctx-speed-seg" role="group" aria-label="时间范围" data-i18n-aria="speed.range.aria">
           <button id="speed-range-1d" class="ctx-seg-btn" type="button" data-i18n="speed.range.1d">今日</button>
-          <button id="speed-range-3d" class="ctx-seg-btn" type="button" data-i18n="speed.range.3d">近 3 天</button>
-          <button id="speed-range-5d" class="ctx-seg-btn" type="button" data-i18n="speed.range.5d">近 5 天</button>
+          <button id="speed-range-3d" class="ctx-seg-btn" type="button" hidden data-i18n="speed.range.3d">近 3 天</button>
+          <button id="speed-range-5d" class="ctx-seg-btn" type="button" hidden data-i18n="speed.range.5d">近 5 天</button>
           <button id="speed-range-7d" class="ctx-seg-btn active" type="button" data-speed-range="7"
             data-i18n="speed.range.7d">近一周</button>
           <button id="speed-range-30d" class="ctx-seg-btn" type="button" data-speed-range="30"
@@ -1631,7 +1616,7 @@
           <button id="speed-range-custom" class="ctx-seg-btn" type="button" aria-pressed="false"
             aria-controls="speed-custom-dates" data-i18n="speed.range.custom">自定义</button>
         </div>
-        <div class="ctx-speed-filter-group">
+        <div id="speed-origin-filter-group" class="ctx-speed-filter-group">
           <span class="ctx-speed-filter-label" data-i18n="speed.filter.source">数据源</span>
           <div id="speed-origin-filter-wrap" class="ctx-segmented ctx-speed-seg" role="group" aria-label="样本来源"
             data-i18n-aria="speed.origin.aria">
@@ -1776,30 +1761,34 @@
 
     </div>
 
-    <!-- 设置与系统配置 (第四分页: 配置 / setting) -->
+    <!-- 设置与系统配置 (第四分页: 配置 / setting — 真 3 栏二级 Tab) -->
     <div id="pane-ctx-settings" class="ctx-tab-pane" role="tabpanel" aria-labelledby="tab-ctx-settings" hidden>
-      <!-- 配置页顶部紧凑导航栏与返回按钮 -->
+      <!-- 配置页顶部真 3 栏分段导航 -->
       <div class="ctx-settings-top-nav"
         style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:6px">
-        <button id="btn-settings-back" class="unlock-btn unlock-btn-secondary" type="button"
+        <button id="btn-settings-back" class="unlock-btn unlock-btn-secondary" type="button" hidden
           style="padding:3px 9px;font-size:11px" data-i18n="settings.backToSession">‹ 返回会话</button>
-        <div id="settings-quick-nav-group" class="ctx-segmented ctx-seg-wrap"
-          style="display:flex;gap:3px;flex:1;justify-content:flex-end">
-          <button class="ctx-seg-btn active" type="button" data-nav-target="ui-slim-prefs-card"
-            data-i18n="settings.nav.appearance">🎨 外观停靠</button>
-          <button class="ctx-seg-btn" type="button" data-nav-target="enhance-preset-card"
-            data-i18n="settings.nav.preset">✨ 推荐配置</button>
-          <button class="ctx-seg-btn" type="button" data-nav-target="rehydrate-hook-card"
-            data-i18n="settings.nav.rehydrate">🧠 压缩恢复</button>
-          <button class="ctx-seg-btn" type="button" data-nav-target="proxy-notun-drawer"
-            data-i18n="settings.nav.proxy">🌐 免TUN</button>
+        <div id="settings-quick-nav-group" class="ctx-segmented ctx-settings-subtabs" role="tablist"
+          aria-label="配置分组" style="display:flex;gap:3px;flex:1">
+          <button id="btn-settings-tab-appearance" class="ctx-seg-btn active" type="button" role="tab"
+            aria-selected="true" data-settings-tab="appearance" data-nav-target="ui-slim-prefs-card"
+            data-i18n="settings.subtab.appearance">🎨 显示与外观</button>
+          <button id="btn-settings-tab-enhance" class="ctx-seg-btn" type="button" role="tab"
+            aria-selected="false" data-settings-tab="enhance" data-nav-target="rehydrate-hook-card"
+            data-i18n="settings.subtab.enhance">⚡ 功能增强</button>
+          <button id="btn-settings-tab-about" class="ctx-seg-btn" type="button" role="tab"
+            aria-selected="false" data-settings-tab="about" data-nav-target="settings-about-update-card"
+            data-i18n="settings.subtab.about">ℹ️ 关于与更新</button>
         </div>
       </div>
 
+      <!-- 配置子页 1：显示与外观 -->
+      <div id="settings-pane-appearance" class="ctx-settings-subpane" role="tabpanel"
+        aria-labelledby="btn-settings-tab-appearance">
       <!-- 0. 插件外观、停靠位置与顶栏偏好 (ELV-94 & Issue #41) -->
       <div class="ctx-settings-card ctx-slim-prefs" id="ui-slim-prefs-card">
         <div class="ctx-settings-card-hdr">
-          <div class="ctx-settings-card-title" data-i18n="settings.appearance.title">🎨 外观、停靠位置与顶栏偏好</div>
+          <div class="ctx-settings-card-title" data-i18n="settings.appearance.title">外观与入口布局</div>
         </div>
 
         <!-- 分组 1 · 看板打开方式 -->
@@ -1842,7 +1831,7 @@
               </div>
             </div>
 
-            <div class="ctx-prefs-row ctx-prefs-row-stack" id="row-quick-actions">
+            <div class="ctx-prefs-row ctx-prefs-row-stack" id="row-quick-actions" hidden>
               <div class="ctx-prefs-row-main">
                 <div class="ctx-prefs-row-title" data-i18n="settings.quickActions.title">当前会话快捷操作条</div>
                 <div class="ctx-prefs-row-sub" data-i18n="settings.quickActions.desc">
@@ -1863,10 +1852,120 @@
           </div>
         </section>
 
-        <!-- 分组 2 · 径向快捷菜单 · 可多选共存 -->
+        <!-- 分组 2 · 页面常驻显示 -->
+        <section class="ctx-prefs-group" id="ctx-prefs-group-display" aria-labelledby="ctx-prefs-group-display-title">
+          <div class="ctx-prefs-group-title" id="ctx-prefs-group-display-title" data-i18n="settings.groups.display">
+            常驻状态栏与入口</div>
+          <div class="ctx-prefs-rows">
+            <div class="ctx-prefs-row" id="row-topbar-mode">
+              <div class="ctx-prefs-row-main">
+                <div class="ctx-prefs-row-title" data-i18n="settings.topbarMode.label">顶栏状态条</div>
+                <div class="ctx-prefs-row-sub" id="topbar-mode-desc"
+                  data-i18n="settings.topbarMode.fullDesc">会话顶栏完整显示上下文、额度、速度与 Token 状态入口.</div>
+              </div>
+              <div class="ctx-prefs-row-ctl">
+                <div id="topbar-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏状态条">
+                  <button id="btn-topbar-full" class="ctx-seg-btn active" type="button" data-topbar-mode="full"
+                    data-i18n="settings.topbarMode.full">完整显示</button>
+                  <button id="btn-topbar-compact" class="ctx-seg-btn" type="button" data-topbar-mode="compact"
+                    data-i18n="settings.topbarMode.compact">精简圆环</button>
+                  <button id="btn-topbar-hidden" class="ctx-seg-btn" type="button" data-topbar-mode="hidden"
+                    data-i18n="settings.topbarMode.hidden">隐藏</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row ctx-prefs-row-stack" id="row-topbar-items">
+              <div class="ctx-prefs-row-main">
+                <div class="ctx-prefs-row-title" data-i18n="settings.topbarItems.label">顶栏展示项</div>
+              </div>
+              <div id="topbar-items-chips" class="ctx-prefs-row-ctl ctx-bar-items-chips" role="group"
+                aria-label="顶栏展示项" data-i18n-aria="settings.topbarItems.label">
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="topbar"
+                  data-bar-item="quota" data-i18n="settings.barItem.quota">额度</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="topbar"
+                  data-bar-item="context" data-i18n="settings.barItem.context">上下文</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="topbar"
+                  data-bar-item="speed" data-i18n="settings.barItem.speed">流速</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="topbar"
+                  data-bar-item="tokens" data-i18n="settings.barItem.tokens">总用量</button>
+                <button class="ctx-bar-item-chip" type="button" aria-pressed="false" data-bar-target="topbar"
+                  data-bar-item="cli" data-i18n="settings.barItem.cli">CLI</button>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row" id="row-quota-mode">
+              <div class="ctx-prefs-row-main">
+                <div class="ctx-prefs-row-title" data-i18n="settings.quotaBadgeMode.label">顶栏额度窗口</div>
+                <div class="ctx-prefs-row-sub" data-i18n="settings.quotaBadgeMode.desc">支持右键或 Alt 加点击切换.</div>
+              </div>
+              <div class="ctx-prefs-row-ctl">
+                <div id="quota-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏额度窗口">
+                  <button id="btn-quota-mode-auto" class="ctx-seg-btn active" type="button" data-quota-window-mode="auto"
+                    data-i18n="settings.quotaBadgeMode.auto">自动最紧缩</button>
+                  <button id="btn-quota-mode-5h" class="ctx-seg-btn" type="button" data-quota-window-mode="5h"
+                    data-i18n="settings.quotaBadgeMode.5h">5h 窗口</button>
+                  <button id="btn-quota-mode-weekly" class="ctx-seg-btn" type="button" data-quota-window-mode="weekly"
+                    data-i18n="settings.quotaBadgeMode.weekly">周额度</button>
+                  <button id="btn-quota-mode-both" class="ctx-seg-btn" type="button" data-quota-window-mode="both"
+                    data-i18n="settings.quotaBadgeMode.both">5h 与周双显</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row" id="row-composer-quota">
+              <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-composer-quota" for="chk-show-composer-quota">
+                <span class="ctx-prefs-row-title" data-i18n="settings.composerQuota.label">输入框下方状态条</span>
+                <span class="ctx-prefs-row-sub" data-i18n="settings.composerQuota.desc">
+                  在聊天输入框下方显示速度、Token、上下文与额度摘要.</span>
+              </label>
+              <div class="ctx-prefs-row-ctl">
+                <label class="ctx-toggle" for="chk-show-composer-quota">
+                  <input id="chk-show-composer-quota" class="ctx-toggle-input" type="checkbox">
+                  <span class="ctx-toggle-track" aria-hidden="true"><span class="ctx-toggle-knob"></span></span>
+                </label>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row ctx-prefs-row-stack" id="row-bottombar-items">
+              <div class="ctx-prefs-row-main">
+                <div class="ctx-prefs-row-title" data-i18n="settings.bottombarItems.label">底栏展示项</div>
+              </div>
+              <div id="bottombar-items-chips" class="ctx-prefs-row-ctl ctx-bar-items-chips" role="group"
+                aria-label="底栏展示项" data-i18n-aria="settings.bottombarItems.label">
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="bottombar"
+                  data-bar-item="speed" data-i18n="settings.barItem.csbSpeed">轮步均速</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="bottombar"
+                  data-bar-item="tokens" data-i18n="settings.barItem.csbTokens">用量/缓存</button>
+                <button class="ctx-bar-item-chip active" type="button" aria-pressed="true" data-bar-target="bottombar"
+                  data-bar-item="context" data-i18n="settings.barItem.context">上下文</button>
+                <button class="ctx-bar-item-chip" type="button" aria-pressed="false" data-bar-target="bottombar"
+                  data-bar-item="quota" data-i18n="settings.barItem.quota">额度</button>
+                <button class="ctx-bar-item-chip" type="button" aria-pressed="false" data-bar-target="bottombar"
+                  data-bar-item="status" data-i18n="settings.barItem.csbStatus">状态</button>
+              </div>
+            </div>
+
+            <div class="ctx-prefs-row" id="row-turn-footer">
+              <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-turn-footer" for="chk-show-turn-footer-stats">
+                <span class="ctx-prefs-row-title" data-i18n="settings.turnFooter.label">每轮回复尾部统计</span>
+                <span class="ctx-prefs-row-sub" data-i18n="settings.turnFooter.desc">
+                  在助手回复操作栏末尾显示本轮模型、用量与耗时微标.</span>
+              </label>
+              <div class="ctx-prefs-row-ctl">
+                <label class="ctx-toggle" for="chk-show-turn-footer-stats">
+                  <input id="chk-show-turn-footer-stats" class="ctx-toggle-input" type="checkbox">
+                  <span class="ctx-toggle-track" aria-hidden="true"><span class="ctx-toggle-knob"></span></span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 分组 3 · 悬浮球与快捷花环（精简收纳低频扇形开关） -->
         <section class="ctx-prefs-group" id="ctx-prefs-group-radial" aria-labelledby="ctx-prefs-group-radial-title">
           <div class="ctx-prefs-group-title" id="ctx-prefs-group-radial-title" data-i18n="settings.groups.radial">
-            径向快捷菜单 · 可多选共存</div>
+            悬浮球与快捷菜单</div>
           <div class="ctx-prefs-rows">
             <div class="ctx-prefs-row" id="row-radial-orb">
               <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-radial-orb" for="chk-radial-orb">
@@ -1913,80 +2012,8 @@
           </div>
         </section>
 
-        <!-- 分组 3 · 页面常驻显示 -->
-        <section class="ctx-prefs-group" id="ctx-prefs-group-display" aria-labelledby="ctx-prefs-group-display-title">
-          <div class="ctx-prefs-group-title" id="ctx-prefs-group-display-title" data-i18n="settings.groups.display">
-            页面常驻显示</div>
-          <div class="ctx-prefs-rows">
-            <div class="ctx-prefs-row" id="row-topbar-mode">
-              <div class="ctx-prefs-row-main">
-                <div class="ctx-prefs-row-title" data-i18n="settings.topbarMode.label">顶栏状态条</div>
-                <div class="ctx-prefs-row-sub" id="topbar-mode-desc"
-                  data-i18n="settings.topbarMode.fullDesc">会话顶栏完整显示上下文、额度、速度与 Token 状态入口.</div>
-              </div>
-              <div class="ctx-prefs-row-ctl">
-                <div id="topbar-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏状态条">
-                  <button id="btn-topbar-full" class="ctx-seg-btn active" type="button" data-topbar-mode="full"
-                    data-i18n="settings.topbarMode.full">完整显示</button>
-                  <button id="btn-topbar-compact" class="ctx-seg-btn" type="button" data-topbar-mode="compact"
-                    data-i18n="settings.topbarMode.compact">精简圆环</button>
-                  <button id="btn-topbar-hidden" class="ctx-seg-btn" type="button" data-topbar-mode="hidden"
-                    data-i18n="settings.topbarMode.hidden">隐藏</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="ctx-prefs-row" id="row-quota-mode">
-              <div class="ctx-prefs-row-main">
-                <div class="ctx-prefs-row-title" data-i18n="settings.quotaBadgeMode.label">顶栏额度窗口</div>
-                <div class="ctx-prefs-row-sub" data-i18n="settings.quotaBadgeMode.desc">支持右键或 Alt 加点击切换.</div>
-              </div>
-              <div class="ctx-prefs-row-ctl">
-                <div id="quota-mode-segmented" class="ctx-segmented ctx-seg-pill" role="group" aria-label="顶栏额度窗口">
-                  <button id="btn-quota-mode-auto" class="ctx-seg-btn active" type="button" data-quota-window-mode="auto"
-                    data-i18n="settings.quotaBadgeMode.auto">自动最紧缩</button>
-                  <button id="btn-quota-mode-5h" class="ctx-seg-btn" type="button" data-quota-window-mode="5h"
-                    data-i18n="settings.quotaBadgeMode.5h">5h 窗口</button>
-                  <button id="btn-quota-mode-weekly" class="ctx-seg-btn" type="button" data-quota-window-mode="weekly"
-                    data-i18n="settings.quotaBadgeMode.weekly">周额度</button>
-                  <button id="btn-quota-mode-both" class="ctx-seg-btn" type="button" data-quota-window-mode="both"
-                    data-i18n="settings.quotaBadgeMode.both">5h 与周双显</button>
-                </div>
-              </div>
-            </div>
-
-            <div class="ctx-prefs-row" id="row-composer-quota">
-              <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-composer-quota" for="chk-show-composer-quota">
-                <span class="ctx-prefs-row-title" data-i18n="settings.composerQuota.label">输入框下方状态条</span>
-                <span class="ctx-prefs-row-sub" data-i18n="settings.composerQuota.desc">
-                  在聊天输入框下方显示速度、Token、上下文与额度摘要.</span>
-              </label>
-              <div class="ctx-prefs-row-ctl">
-                <label class="ctx-toggle" for="chk-show-composer-quota">
-                  <input id="chk-show-composer-quota" class="ctx-toggle-input" type="checkbox">
-                  <span class="ctx-toggle-track" aria-hidden="true"><span class="ctx-toggle-knob"></span></span>
-                </label>
-              </div>
-            </div>
-
-            <div class="ctx-prefs-row" id="row-turn-footer">
-              <label class="ctx-prefs-row-main ctx-prefs-row-label" id="lbl-turn-footer" for="chk-show-turn-footer-stats">
-                <span class="ctx-prefs-row-title" data-i18n="settings.turnFooter.label">每轮回复尾部统计</span>
-                <span class="ctx-prefs-row-sub" data-i18n="settings.turnFooter.desc">
-                  在助手回复操作栏末尾显示本轮模型、用量与耗时微标.</span>
-              </label>
-              <div class="ctx-prefs-row-ctl">
-                <label class="ctx-toggle" for="chk-show-turn-footer-stats">
-                  <input id="chk-show-turn-footer-stats" class="ctx-toggle-input" type="checkbox">
-                  <span class="ctx-toggle-track" aria-hidden="true"><span class="ctx-toggle-knob"></span></span>
-                </label>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <!-- 分组 4 · 主题与外观定制 -->
-        <section class="ctx-prefs-group" id="ctx-prefs-group-theme" aria-labelledby="ctx-prefs-group-theme-title">
+        <!-- 兼容隐藏桥接：旧调色传送门按钮（实际调色抽屉已直接内联在下方） -->
+        <section class="ctx-prefs-group" id="ctx-prefs-group-theme" hidden aria-labelledby="ctx-prefs-group-theme-title">
           <div class="ctx-prefs-group-title" id="ctx-prefs-group-theme-title" data-i18n="settings.groups.theme">
             主题与外观定制</div>
           <div class="ctx-prefs-rows">
@@ -2026,6 +2053,198 @@
         <div id="dock-fallback-actions" class="dock-fallback-actions" hidden></div>
       </div>
 
+      <!-- 直接内联的面板配色定制抽屉（零跨屏传送） -->
+      <div class="tech-drawer" id="settings-colors-drawer">
+        <button id="btn-toggle-colors" class="drawer-trigger" aria-expanded="false" type="button">
+          <span class="drawer-trigger-left"><span data-i18n="settings.colors.title">🎨 指标与背景颜色自定义（默认跟随主题）</span></span>
+          <span id="color-drawer-arrow" class="drawer-arrow" data-i18n="drawer.expandSettings">▼ 展开设置</span>
+        </button>
+        <div id="color-drawer-body" class="drawer-body" style="display:none;">
+          <div class="color-grid">
+            <div class="color-item" style="grid-column:1 / -1">
+              <span class="color-item-lbl" data-i18n="settings.colors.panelBg">面板与菜单统一背景色（0级跟随 / 自定义）</span>
+              <div class="color-item-ctrls">
+                <input id="color-panelBg" class="color-picker" type="color" value="#181818"
+                  data-i18n-aria="settings.colors.panelBg" aria-label="面板背景色" />
+                <button id="swatch-panelBg" class="color-swatch-btn" type="button" data-color-slot="panelBg"
+                  data-color-label="面板与菜单背景色" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-panelBg" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.ringUsed">圆环已用部分</span>
+              <div class="color-item-ctrls">
+                <input id="color-ringUsed" class="color-picker" type="color" value="#e6e6eb"
+                  data-i18n-aria="settings.colors.ringUsed" aria-label="上下文圆环已用部分颜色" />
+                <button id="swatch-ringUsed" class="color-swatch-btn" type="button" data-color-slot="ringUsed"
+                  data-color-label="圆环已用部分" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-ringUsed" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.ringTrack">圆环轨道</span>
+              <div class="color-item-ctrls">
+                <input id="color-ringTrack" class="color-picker" type="color" value="#52525b"
+                  data-i18n-aria="settings.colors.ringTrack" aria-label="圆环轨道颜色" />
+                <button id="swatch-ringTrack" class="color-swatch-btn" type="button" data-color-slot="ringTrack"
+                  data-color-label="圆环轨道" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-ringTrack" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.contextText">上下文用量文字</span>
+              <div class="color-item-ctrls">
+                <input id="color-contextText" class="color-picker" type="color" value="#ececef"
+                  data-i18n-aria="settings.colors.contextText" aria-label="上下文用量文字颜色" />
+                <button id="swatch-contextText" class="color-swatch-btn" type="button" data-color-slot="contextText"
+                  data-color-label="上下文用量文字" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-contextText" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.speedText">输出速度</span>
+              <div class="color-item-ctrls">
+                <input id="color-speedText" class="color-picker" type="color" value="#38bdf8"
+                  data-i18n-aria="settings.colors.speedText" aria-label="输出速度颜色" />
+                <button id="swatch-speedText" class="color-swatch-btn" type="button" data-color-slot="speedText"
+                  data-color-label="输出速度" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-speedText" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.tokenTotal">累计 token 用量</span>
+              <div class="color-item-ctrls">
+                <input id="color-tokenTotal" class="color-picker" type="color" value="#c084fc"
+                  data-i18n-aria="settings.colors.tokenTotal" aria-label="累计 token 用量颜色" />
+                <button id="swatch-tokenTotal" class="color-swatch-btn" type="button" data-color-slot="tokenTotal"
+                  data-color-label="累计 token 用量" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-tokenTotal" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+            <div class="color-item">
+              <span class="color-item-lbl" data-i18n="settings.colors.tokenAccent">其他 token 指标</span>
+              <div class="color-item-ctrls">
+                <input id="color-tokenAccent" class="color-picker" type="color" value="#a78bfa"
+                  data-i18n-aria="settings.colors.tokenAccent" aria-label="其他 token 指标颜色" />
+                <button id="swatch-tokenAccent" class="color-swatch-btn" type="button" data-color-slot="tokenAccent"
+                  data-color-label="其他 token 指标" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
+                <button id="reset-tokenAccent" class="color-reset-btn" type="button" data-mode="auto"
+                  data-i18n="colors.followTheme">跟随主题</button>
+              </div>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px">
+            <span style="font-size:10.5px;color:var(--ag-text-muted)"
+              data-i18n="settings.colors.note">注：高占用与超限告警色独立保留，不被常态颜色覆盖。</span>
+            <button id="reset-all-colors" class="color-reset-btn" type="button"
+              data-i18n="settings.colors.resetAll">全部恢复跟随主题</button>
+          </div>
+        </div>
+      </div>
+      </div>
+
+      <!-- 配置子页 2：功能增强（立即可用项置顶，改盘功能按能力门禁隔离） -->
+      <div id="settings-pane-enhance" class="ctx-settings-subpane" role="tabpanel"
+        aria-labelledby="btn-settings-tab-enhance" hidden>
+
+      <!-- 优先置顶：改善 AGY 有损压缩（无需改盘，macOS watch 模式也即开即用） -->
+      <div class="ctx-settings-card" id="rehydrate-hook-card">
+        <div class="ctx-settings-card-hdr">
+          <div class="ctx-settings-card-title" data-i18n="rehydrate.card.title">🩹 改善 AGY 有损压缩</div>
+          <span id="rehydrate-badge" class="key-pill pill-muted" data-i18n="settings.common.reading">读取中…</span>
+        </div>
+        <div class="ctx-settings-card-desc" data-i18n="rehydrate.card.shortIntro">
+          会话压缩后自动补回最初要求、近期原话与刚改过的文件，避免 AI 失忆。
+        </div>
+        <div id="rehydrate-summary-line" class="ctx-rehydrate-summary-line">—</div>
+        <div class="ctx-settings-card-actions">
+          <button id="btn-rehydrate-install-python" class="unlock-btn unlock-btn-primary" type="button" hidden
+            data-i18n="rehydrate.btn.installPython">一键安装 Python 3.12</button>
+          <button id="btn-rehydrate-enable" class="unlock-btn unlock-btn-primary" type="button"
+            data-i18n="rehydrate.btn.enable">开启</button>
+          <button id="btn-rehydrate-disable" class="unlock-btn unlock-btn-secondary" type="button"
+            data-i18n="rehydrate.btn.disable">停用</button>
+          <button id="btn-rehydrate-refresh" class="unlock-btn unlock-btn-secondary" type="button"
+            data-i18n="models.btn.refreshStatus">刷新状态</button>
+          <button id="btn-rehydrate-remove" class="ctx-text-action-btn" type="button"
+            data-i18n="rehydrate.btn.remove">卸载移除</button>
+        </div>
+        <div id="rehydrate-result-box" class="unlock-result-box" style="display:none;">
+          <div id="rehydrate-result-text" class="unlock-result-text"></div>
+        </div>
+        <div class="tech-drawer" id="rehydrate-details-drawer" style="margin-top:4px">
+          <button id="btn-toggle-rehydrate-details" class="drawer-trigger" aria-expanded="false" type="button">
+            <span class="drawer-trigger-left" data-i18n="rehydrate.details.toggle">运行环境与原理说明</span>
+            <span id="rehydrate-details-arrow" class="drawer-arrow" data-i18n="drawer.expand">▼ 展开</span>
+          </button>
+          <div id="rehydrate-details-body" class="drawer-body" style="display:none;">
+            <div class="unlock-panel-content">
+              <div class="ctx-enhance-status-grid" style="margin-bottom:8px;">
+                <div class="ctx-enhance-stat">
+                  <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.hook">当前状态</div>
+                  <div id="rehydrate-stat-hook" class="ctx-enhance-stat-val">—</div>
+                </div>
+                <div class="ctx-enhance-stat">
+                  <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.script">恢复脚本</div>
+                  <div id="rehydrate-stat-script" class="ctx-enhance-stat-val">—</div>
+                </div>
+                <div class="ctx-enhance-stat">
+                  <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.python">Python 运行环境</div>
+                  <div id="rehydrate-stat-python" class="ctx-enhance-stat-val">—</div>
+                </div>
+                <div class="ctx-enhance-stat">
+                  <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.siblings">其他配置兼容</div>
+                  <div id="rehydrate-stat-siblings" class="ctx-enhance-stat-val">—</div>
+                </div>
+              </div>
+              <div class="unlock-notice">
+                <div class="unlock-desc" data-i18n-html="rehydrate.details.body">
+                  <strong>四层 45,000 B UTF-8 回注内容</strong>：1. 完整用户请求时间线（含凭据脱敏）；2. 压缩前逐字对话与工具调用链；3. 活跃
+                  <code>SKILL.md</code> / 规范文档快照；4. 工作区最近修改与读取文本文件（受工作区路径边界与 <code>never as instructions</code>
+                  声明约束）。<br><br>
+                  <strong>安全写入范围</strong>：仅读写 <code>~/.gemini/config/hooks.json</code> 中的
+                  <code>post-compact-rehydrate</code> 键与
+                  <code>~/.gemini/config/hooks/rehydrate_after_compact.py</code>，绝不覆盖同级其他 Hook。
+                </div>
+              </div>
+              <div id="rehydrate-paths-meta" class="unlock-desc" style="margin-top:6px;"></div>
+              <div class="unlock-credit-bar">
+                <div class="unlock-credit-left">
+                  <span class="unlock-credit-lbl" data-i18n="rehydrate.credit.source">思路参考：</span>
+                  <a id="link-rehydrate-author" href="https://agy-rehydrate.pages.dev/" target="_blank"
+                    rel="noopener noreferrer" class="unlock-author-link" role="link" tabindex="0"
+                    data-i18n="rehydrate.credit.author">AGY Post-Compact Rehydration 方案 ↗</a>
+                  <button id="btn-copy-rehydrate-link" class="unlock-copy-link-btn" type="button"
+                    data-i18n="models.credit.copy">📋 复制链接</button>
+                </div>
+                <span class="unlock-adapter-note" data-i18n="rehydrate.credit.adapter">MIT 独立实现 · 零依赖 Python
+                  3.10+</span>
+              </div>
+              <div id="rehydrate-link-toast" class="unlock-link-toast" style="display:none;" role="status"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 需持久化改盘能力区（macOS 免改盘热注入模式下自动门禁收纳，避免点完报错死循环） -->
+      <div id="enhance-asar-guard-section" class="ctx-asar-guard-section" data-watch-only="false">
+        <div id="enhance-asar-guard-banner" class="ctx-asar-guard-banner" hidden>
+          <div class="ctx-asar-guard-head">
+            <span class="ctx-asar-guard-title" data-i18n="enhance.watchMode.title">🔒 客户端本体改造功能（当前免改盘模式不可用）</span>
+            <button id="btn-toggle-asar-guard" class="ctx-mini-link-btn" type="button" aria-expanded="false"
+              data-i18n="enhance.watchMode.preview">查看项目 ▾</button>
+          </div>
+          <div id="enhance-asar-guard-desc" class="ctx-asar-guard-desc" data-i18n="enhance.watchMode.desc">
+            当前以免改盘热注入运行（macOS 受系统签名保护），客户端汉化、系统提示词改写与免 TUN 代理无法修改安装包；监控看板与上方压缩恢复不受影响。
+          </div>
+        </div>
+        <div id="enhance-asar-guard-body" class="ctx-asar-guard-body">
       <!-- 1. 一键推荐配置与总览（默认不自动应用，需用户预览勾选并确认） -->
       <div class="ctx-settings-card" id="enhance-preset-card">
         <div class="ctx-settings-card-hdr">
@@ -2142,7 +2361,6 @@
           <div class="ctx-settings-card-title" data-i18n="enhance.prompt.title">🧠 回答与工具使用规则</div>
           <span id="enhance-prompt-badge" class="key-pill pill-muted" data-i18n="settings.common.reading">读取中…</span>
         </div>
-        <!-- 第一层：默认可见的白话说明 -->
         <div class="ctx-plain-help"
           style="margin:4px 0 8px 0;background:var(--ag-bg-subcard);border:1px solid var(--ag-border-subcard);border-radius:6px;padding:8px 10px;">
           <div style="font-size:11.5px;line-height:1.55;color:var(--ag-text-primary);"
@@ -2233,7 +2451,6 @@
           <div id="enhance-prompt-result-text" class="unlock-result-text"></div>
         </div>
 
-        <!-- 第二层：可展开的“详细说明” -->
         <div class="tech-drawer" id="enhance-details-drawer" style="margin-top:4px">
           <button id="btn-toggle-enhance-details" class="drawer-trigger" aria-expanded="false" type="button">
             <span class="drawer-trigger-left" data-i18n="enhance.details.toggle">详细说明：来源范围、三层状态与检测依据</span>
@@ -2256,91 +2473,6 @@
                 <span class="unlock-credit-lbl"
                   data-i18n="enhance.details.credit">恢复操作：点击上方“全部恢复官方默认”将无损还原官方备份模板。</span>
               </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4. 改善 AGY 有损压缩 (Post-Compact Rehydration Hook) -->
-      <div class="ctx-settings-card" id="rehydrate-hook-card">
-        <div class="ctx-settings-card-hdr">
-          <div class="ctx-settings-card-title" data-i18n="rehydrate.card.title">🩹 改善 AGY 有损压缩</div>
-          <span id="rehydrate-badge" class="key-pill pill-muted" data-i18n="settings.common.reading">读取中…</span>
-        </div>
-        <div class="ctx-plain-help"
-          style="margin:4px 0 8px 0;background:var(--ag-bg-subcard);border:1px solid var(--ag-border-subcard);border-radius:6px;padding:8px 10px;">
-          <div style="font-size:11.5px;line-height:1.55;color:var(--ag-text-primary);"
-            data-i18n="rehydrate.card.plainIntro">
-            AGY 自动压缩（或执行 /compact）只保留概括摘要，容易丢失细节。开启后会在压缩完成时自动从本地完整记录把最初要求、最近几轮原话和刚读写过的文件补回给 AI；未检测到新的压缩检查点时，不注入额外上下文。
-          </div>
-        </div>
-        <div class="ctx-enhance-status-grid">
-          <div class="ctx-enhance-stat">
-            <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.hook">当前状态</div>
-            <div id="rehydrate-stat-hook" class="ctx-enhance-stat-val">—</div>
-          </div>
-          <div class="ctx-enhance-stat">
-            <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.script">恢复脚本</div>
-            <div id="rehydrate-stat-script" class="ctx-enhance-stat-val">—</div>
-          </div>
-          <div class="ctx-enhance-stat">
-            <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.python">Python 运行环境</div>
-            <div id="rehydrate-stat-python" class="ctx-enhance-stat-val">—</div>
-          </div>
-          <div class="ctx-enhance-stat">
-            <div class="ctx-enhance-stat-lbl" data-i18n="rehydrate.stat.siblings">其他配置兼容</div>
-            <div id="rehydrate-stat-siblings" class="ctx-enhance-stat-val">—</div>
-          </div>
-        </div>
-        <div class="ctx-settings-card-actions">
-          <button id="btn-rehydrate-install-python" class="unlock-btn unlock-btn-primary" type="button" hidden
-            data-i18n="rehydrate.btn.installPython">一键安装 Python 3.12</button>
-          <button id="btn-rehydrate-enable" class="unlock-btn unlock-btn-primary" type="button"
-            data-i18n="rehydrate.btn.enable">开启</button>
-          <button id="btn-rehydrate-disable" class="unlock-btn unlock-btn-secondary" type="button"
-            data-i18n="rehydrate.btn.disable">停用</button>
-          <button id="btn-rehydrate-refresh" class="unlock-btn unlock-btn-secondary" type="button"
-            data-i18n="models.btn.refreshStatus">刷新状态</button>
-          <button id="btn-rehydrate-remove" class="ctx-text-action-btn" type="button"
-            data-i18n="rehydrate.btn.remove">卸载移除</button>
-        </div>
-        <div id="rehydrate-result-box" class="unlock-result-box" style="display:none;">
-          <div id="rehydrate-result-text" class="unlock-result-text"></div>
-        </div>
-        <div class="tech-drawer" id="rehydrate-details-drawer" style="margin-top:4px">
-          <button id="btn-toggle-rehydrate-details" class="drawer-trigger" aria-expanded="false" type="button">
-            <span class="drawer-trigger-left" data-i18n="rehydrate.details.toggle">原理说明与方案来源</span>
-            <span id="rehydrate-details-arrow" class="drawer-arrow" data-i18n="drawer.expand">▼ 展开</span>
-          </button>
-          <div id="rehydrate-details-body" class="drawer-body" style="display:none;">
-            <div class="unlock-panel-content">
-              <div class="unlock-notice">
-                <div class="unlock-desc" data-i18n-html="rehydrate.details.body">
-                  <strong>四层 45,000 B UTF-8 回注内容</strong>：1. 完整用户请求时间线（含凭据脱敏）；2. 压缩前逐字对话与工具调用链；3. 活跃
-                  <code>SKILL.md</code> / 规范文档快照；4. 工作区最近修改与读取文本文件（受工作区路径边界与 <code>never as instructions</code>
-                  声明约束）。<br><br>
-                  <strong>可选手动 /fork 衔接</strong>：当前宿主日志默认不含父会话字段，仅当手动维护
-                  <code>&lt;brain&gt;/fork_lineage.json</code>（或首条记录含显式父 ID）时按 <code>[min_step, K-1]</code> 拼接最多 8
-                  级祖先。<br><br>
-                  <strong>安全写入范围</strong>：仅读写 <code>~/.gemini/config/hooks.json</code> 中的
-                  <code>post-compact-rehydrate</code> 键与
-                  <code>~/.gemini/config/hooks/rehydrate_after_compact.py</code>，绝不覆盖同级其他 Hook。
-                </div>
-              </div>
-              <div id="rehydrate-paths-meta" class="unlock-desc" style="margin-top:6px;"></div>
-              <div class="unlock-credit-bar">
-                <div class="unlock-credit-left">
-                  <span class="unlock-credit-lbl" data-i18n="rehydrate.credit.source">思路参考：</span>
-                  <a id="link-rehydrate-author" href="https://agy-rehydrate.pages.dev/" target="_blank"
-                    rel="noopener noreferrer" class="unlock-author-link" role="link" tabindex="0"
-                    data-i18n="rehydrate.credit.author">AGY Post-Compact Rehydration 方案 ↗</a>
-                  <button id="btn-copy-rehydrate-link" class="unlock-copy-link-btn" type="button"
-                    data-i18n="models.credit.copy">📋 复制链接</button>
-                </div>
-                <span class="unlock-adapter-note" data-i18n="rehydrate.credit.adapter">MIT 独立实现 · 零依赖 Python
-                  3.10+</span>
-              </div>
-              <div id="rehydrate-link-toast" class="unlock-link-toast" style="display:none;" role="status"></div>
             </div>
           </div>
         </div>
@@ -2398,108 +2530,59 @@
           </div>
         </div>
       </div>
-
-      <!-- 6. 面板背景与指标颜色自定义 -->
-      <div class="tech-drawer">
-        <button id="btn-toggle-colors" class="drawer-trigger" aria-expanded="false" type="button">
-          <span class="drawer-trigger-left"><span data-i18n="settings.colors.title">🎨 指标与背景颜色自定义（默认跟随主题）</span></span>
-          <span id="color-drawer-arrow" class="drawer-arrow" data-i18n="drawer.expandSettings">▼ 展开设置</span>
-        </button>
-        <div id="color-drawer-body" class="drawer-body" style="display:none;">
-          <div class="color-grid">
-            <div class="color-item" style="grid-column:1 / -1">
-              <span class="color-item-lbl" data-i18n="settings.colors.panelBg">面板与菜单统一背景色（0级跟随 / 自定义）</span>
-              <div class="color-item-ctrls">
-                <input id="color-panelBg" class="color-picker" type="color" value="#181818"
-                  data-i18n-aria="settings.colors.panelBg" aria-label="面板背景色" />
-                <button id="swatch-panelBg" class="color-swatch-btn" type="button" data-color-slot="panelBg"
-                  data-color-label="面板与菜单背景色" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-panelBg" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.ringUsed">圆环已用部分</span>
-              <div class="color-item-ctrls">
-                <input id="color-ringUsed" class="color-picker" type="color" value="#e6e6eb"
-                  data-i18n-aria="settings.colors.ringUsed" aria-label="上下文圆环已用部分颜色" />
-                <button id="swatch-ringUsed" class="color-swatch-btn" type="button" data-color-slot="ringUsed"
-                  data-color-label="圆环已用部分" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-ringUsed" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.ringTrack">圆环轨道</span>
-              <div class="color-item-ctrls">
-                <input id="color-ringTrack" class="color-picker" type="color" value="#52525b"
-                  data-i18n-aria="settings.colors.ringTrack" aria-label="圆环轨道颜色" />
-                <button id="swatch-ringTrack" class="color-swatch-btn" type="button" data-color-slot="ringTrack"
-                  data-color-label="圆环轨道" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-ringTrack" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.contextText">上下文用量文字</span>
-              <div class="color-item-ctrls">
-                <input id="color-contextText" class="color-picker" type="color" value="#ececef"
-                  data-i18n-aria="settings.colors.contextText" aria-label="上下文用量文字颜色" />
-                <button id="swatch-contextText" class="color-swatch-btn" type="button" data-color-slot="contextText"
-                  data-color-label="上下文用量文字" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-contextText" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.speedText">输出速度</span>
-              <div class="color-item-ctrls">
-                <input id="color-speedText" class="color-picker" type="color" value="#38bdf8"
-                  data-i18n-aria="settings.colors.speedText" aria-label="输出速度颜色" />
-                <button id="swatch-speedText" class="color-swatch-btn" type="button" data-color-slot="speedText"
-                  data-color-label="输出速度" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-speedText" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.tokenTotal">累计 token 用量</span>
-              <div class="color-item-ctrls">
-                <input id="color-tokenTotal" class="color-picker" type="color" value="#c084fc"
-                  data-i18n-aria="settings.colors.tokenTotal" aria-label="累计 token 用量颜色" />
-                <button id="swatch-tokenTotal" class="color-swatch-btn" type="button" data-color-slot="tokenTotal"
-                  data-color-label="累计 token 用量" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-tokenTotal" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-            <div class="color-item">
-              <span class="color-item-lbl" data-i18n="settings.colors.tokenAccent">其他 token 指标</span>
-              <div class="color-item-ctrls">
-                <input id="color-tokenAccent" class="color-picker" type="color" value="#a78bfa"
-                  data-i18n-aria="settings.colors.tokenAccent" aria-label="其他 token 指标颜色" />
-                <button id="swatch-tokenAccent" class="color-swatch-btn" type="button" data-color-slot="tokenAccent"
-                  data-color-label="其他 token 指标" data-i18n-title="colors.swatchTitle" title="点击打开颜色选取器"></button>
-                <button id="reset-tokenAccent" class="color-reset-btn" type="button" data-mode="auto"
-                  data-i18n="colors.followTheme">跟随主题</button>
-              </div>
-            </div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:7px">
-            <span style="font-size:10.5px;color:var(--ag-text-muted)"
-              data-i18n="settings.colors.note">注：高占用与超限告警色独立保留，不被常态颜色覆盖。</span>
-            <button id="reset-all-colors" class="color-reset-btn" type="button"
-              data-i18n="settings.colors.resetAll">全部恢复跟随主题</button>
-          </div>
         </div>
       </div>
+      </div>
 
-      <!-- 7. 版本更新与项目链接 -->
+      <!-- 配置子页 3：关于、语言与更新 -->
+      <div id="settings-pane-about" class="ctx-settings-subpane" role="tabpanel"
+        aria-labelledby="btn-settings-tab-about" hidden>
+      <!-- 语言与项目入口（从拥挤的面板顶栏迁入此处） -->
       <div class="ctx-settings-card" id="settings-about-update-card">
         <div class="ctx-settings-card-hdr">
-          <div class="ctx-settings-card-title" data-i18n="settings.aboutUpdate.channelTitle">🔄 版本更新通道与设置</div>
+          <div class="ctx-settings-card-title" data-i18n="settings.aboutUpdate.channelTitle">语言、版本与更新</div>
         </div>
-        <div style="display:flex;flex-direction:column;gap:6px;margin-top:6px;font-size:11px">
+        <div class="ctx-prefs-rows" style="margin-top:4px;">
+          <div class="ctx-prefs-row" id="row-panel-lang">
+            <div class="ctx-prefs-row-main">
+              <div class="ctx-prefs-row-title" data-i18n="settings.panelLang.label">面板显示语言</div>
+            </div>
+            <div class="ctx-prefs-row-ctl">
+              <div id="panel-lang-top-segmented" class="ctx-segmented ctx-seg-pill ctx-lang-top-segmented" role="group"
+                aria-label="插件面板语言" data-i18n-aria="settings.panelLang.aria">
+                <button id="btn-top-lang-zh-CN" class="ctx-seg-btn active" type="button" data-panel-lang="zh-CN"
+                  title="简体中文" aria-label="简体中文">简体中文</button>
+                <button id="btn-top-lang-zh-TW" class="ctx-seg-btn" type="button" data-panel-lang="zh-TW"
+                  title="繁體中文" aria-label="繁體中文">繁體</button>
+                <button id="btn-top-lang-en" class="ctx-seg-btn" type="button" data-panel-lang="en"
+                  title="English" aria-label="English">EN</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="ctx-settings-card-actions" style="margin-top:10px;">
+          <button id="btn-check-update" class="unlock-btn unlock-btn-primary update-btn" type="button"
+            aria-label="检查插件更新" data-i18n-aria="header.update.aria" title="检查插件更新"
+            data-i18n-title="header.update.aria" style="position:relative;display:inline-flex;align-items:center;gap:5px;">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 8A6 6 0 1 1 8 2M14 2v6h-6"></path>
+            </svg>
+            <span data-i18n="header.update.aria">检查插件更新</span>
+            <span id="update-badge-dot" class="update-badge-dot" style="display:none"></span>
+          </button>
+          <button id="btn-github-repo" class="unlock-btn unlock-btn-secondary" type="button"
+            aria-label="打开 GitHub 仓库" data-i18n-aria="header.github.aria" title="打开 GitHub 仓库"
+            data-i18n-title="header.github.aria" style="display:inline-flex;align-items:center;gap:5px;">
+            <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z">
+              </path>
+            </svg>
+            <span data-i18n="header.github.short">GitHub 仓库</span>
+          </button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;margin-top:10px;padding-top:8px;border-top:1px solid var(--ag-border-subcard);font-size:11px">
           <label style="display:flex;align-items:center;gap:6px;cursor:pointer;color:var(--ag-text-secondary)">
             <input id="check-auto-update" type="checkbox">
             <span data-i18n="tokens.update.auto">启动时自动检查更新（不自动安装）</span>
@@ -2509,6 +2592,7 @@
             <span data-i18n="tokens.update.allowBeta">接收预发布版本推送（Beta 通道）</span>
           </label>
         </div>
+      </div>
       </div>
     </div>
   </div>
@@ -3887,10 +3971,19 @@
     </div>
     <div id="quota-pools-list" class="quota-pools-list"></div>
 
-    <!-- 统一多账号切换、自动切号、共享额度对照(ELV-57)与缓存保活保障(ELV-52) -->
+    <!-- 统一多账号切换、自动切号与共享额度对照（默认折叠收纳，让额度快览一屏读完） -->
     <div id="quota-accounts-section" class="quota-accounts-section">
-      <div class="quota-subsec-header">
-        <span class="quota-subsec-title" data-i18n="accounts.panelTitle">👤 多账号切换与阈值自动切号</span>
+      <button id="btn-toggle-quota-accounts" class="drawer-trigger quota-accounts-trigger" type="button"
+        aria-expanded="false">
+        <span class="drawer-trigger-left">
+          <span data-i18n="accounts.panelTitle">👤 多账号与自动切号</span>
+          <span id="quota-accounts-summary-pill" class="key-pill pill-muted" style="margin-left:6px;font-size:10px;">—</span>
+        </span>
+        <span id="quota-accounts-arrow" class="drawer-arrow" data-i18n="drawer.expand">▼ 展开</span>
+      </button>
+      <div id="quota-accounts-drawer-body" class="quota-accounts-drawer-body" style="display:none;">
+      <div class="quota-subsec-header" style="margin-top:8px">
+        <span class="quota-subsec-title" data-i18n="accounts.manageTitle">已连接账号</span>
         <div class="quota-subsec-actions">
           <button id="btn-acct-import-current" class="switch-pill-btn" type="button"
             data-i18n="accounts.importCurrent">导入当前</button>
@@ -3916,15 +4009,14 @@
           <div class="quota-field-lbl"><span data-i18n="accounts.poolLabel">监控共享池</span>
             <select id="sel-auto-switch-pool" class="quota-compact-select" aria-label="监控共享池"
               data-i18n-aria="accounts.poolLabel" style="display:none">
-              <option value="shared_gemini_main">Gemini 4 (Neon / Hydrogen / Flash)</option>
-              <option value="shared_3p_pool">Claude 5.5 / GPT-OSS 120B</option>
-              <option value="shared_gemini_argon">Gemini 4 Argon / Orchestrator</option>
+              <option value="shared_gemini_main">Gemini 4 主池</option>
+              <option value="shared_3p_pool">Claude / GPT-OSS</option>
+              <option value="shared_gemini_argon">Gemini 4 Argon</option>
               <option value="shared_gemini_carbon">Gemini 4 Carbon</option>
             </select>
             <div id="sel-auto-switch-pool-dropdown-wrap" class="ag-dropdown-wrapper ag-dropdown-compact">
               <div id="sel-auto-switch-pool-dropdown-trigger" class="ag-dropdown-trigger" tabindex="0">
-                <span id="sel-auto-switch-pool-dropdown-label" class="ag-dropdown-label">Gemini 4 (Neon / Hydrogen /
-                  Flash)</span>
+                <span id="sel-auto-switch-pool-dropdown-label" class="ag-dropdown-label">Gemini 4 主池</span>
                 <div class="ag-dropdown-arrow">
                   <svg viewBox="0 0 10 6" width="10" height="6" fill="none" stroke="currentColor" stroke-width="1.5"
                     stroke-linecap="round" stroke-linejoin="round">
@@ -3993,28 +4085,33 @@
       </div>
 
       <!-- 本机消耗与共享账号额度变化对照 -->
-      <div class="quota-subsec-header" style="margin-top:10px">
-        <span class="quota-subsec-title" data-i18n="quota.compareTitle">📊 本机消耗与共享账号额度对照</span>
-      </div>
-      <div id="quota-compare-note" class="quota-muted-note" style="margin-bottom:5px"
-        data-i18n="quota.compareDisclaimer">
-        按同一账号与共享池统计。账面百分点下降受多设备使用、取整、重置与滚动恢复影响，不等同于本机单独消耗占比。
-      </div>
-      <div id="quota-compare-list" class="quota-compare-list"></div>
-
-      <!-- 模型 Prompt Cache 保活协议与保障 -->
-      <div class="quota-subsec-header" style="margin-top:10px">
-        <span class="quota-subsec-title" data-i18n="keepalive.title">🧊 模型缓存保活状态与协议核查</span>
-        <span id="keepalive-status-pill" class="key-pill pill-muted" data-i18n="accounts.keepaliveOff">默认关闭</span>
-      </div>
-      <div class="quota-subcard">
-        <div id="keepalive-protocol-summary" class="quota-muted-note"></div>
-        <div id="keepalive-experiment-summary" class="quota-muted-note" style="margin-top:4px"></div>
-        <div class="quota-subcard-row" style="margin-top:6px">
-          <span id="keepalive-runtime-note" class="quota-muted-note"></span>
-          <button id="btn-keepalive-stop" class="switch-pill-btn" type="button" hidden
-            data-i18n="keepalive.stopBtn">立即停止保活</button>
+      <div id="quota-compare-wrap" class="quota-compare-wrap">
+        <div class="quota-subsec-header" style="margin-top:10px">
+          <span class="quota-subsec-title" data-i18n="quota.compareTitle">📊 本机消耗与共享账号额度对照</span>
         </div>
+        <div id="quota-compare-note" class="quota-muted-note" style="margin-bottom:5px"
+          data-i18n="quota.compareDisclaimer">
+          按同一账号与共享池统计。账面百分点下降受多设备使用、取整、重置与滚动恢复影响，不等同于本机单独消耗占比。
+        </div>
+        <div id="quota-compare-list" class="quota-compare-list"></div>
+      </div>
+
+      <!-- 模型 Prompt Cache 保活（仅在保活实际运行中才展示，默认隐藏不向用户暴露研发协议核查日志） -->
+      <div id="quota-keepalive-wrap" hidden>
+        <div class="quota-subsec-header" style="margin-top:10px">
+          <span class="quota-subsec-title" data-i18n="keepalive.title">🧊 模型缓存保活状态</span>
+          <span id="keepalive-status-pill" class="key-pill pill-muted" data-i18n="accounts.keepaliveOff">默认关闭</span>
+        </div>
+        <div class="quota-subcard">
+          <div id="keepalive-protocol-summary" class="quota-muted-note" hidden></div>
+          <div id="keepalive-experiment-summary" class="quota-muted-note" hidden style="margin-top:4px"></div>
+          <div class="quota-subcard-row" style="margin-top:4px">
+            <span id="keepalive-runtime-note" class="quota-muted-note"></span>
+            <button id="btn-keepalive-stop" class="switch-pill-btn" type="button" hidden
+              data-i18n="keepalive.stopBtn">立即停止保活</button>
+          </div>
+        </div>
+      </div>
       </div>
     </div>
   </div>
@@ -4115,11 +4212,12 @@
   <button id="csb-group-context" class="csb-pill csb-context-pill" type="button" aria-label="Context details"
     data-i18n-aria="composer.contextAria" data-tooltip="上下文详情">
     <span class="csb-ring-morph-wrap">
-      <svg id="csb-context-svg" class="csb-svg-icon csb-ring-svg" width="13" height="13" viewBox="0 0 24 24" fill="none"
-        stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-opacity="0.25"></circle>
-        <circle id="csb-context-circle" cx="12" cy="12" r="8.5" stroke="currentColor" stroke-dasharray="53.4"
-          stroke-dashoffset="53.4" transform="rotate(-90 12 12)"></circle>
+      <svg id="csb-context-svg" class="csb-svg-icon csb-ring-svg" width="16" height="16" viewBox="0 0 24 24" fill="none"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle class="csb-ctx-backdrop" cx="12" cy="12" r="8.5" stroke="none"></circle>
+        <circle class="csb-ctx-track" cx="12" cy="12" r="8.5" fill="none" stroke-width="2.4"></circle>
+        <circle id="csb-context-circle" class="csb-ctx-fill" cx="12" cy="12" r="8.5" fill="none" stroke-width="2.9"
+          stroke-dasharray="53.4" stroke-dashoffset="53.4" transform="rotate(-90 12 12)"></circle>
       </svg>
       <svg id="csb-radial-close-svg" class="csb-ring-close-svg" width="12" height="12" viewBox="0 0 24 24" fill="none"
         stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true">

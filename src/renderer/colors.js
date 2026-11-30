@@ -379,7 +379,7 @@
     const baseScale = getBaseHeatmapScale();
     switch (slotKey) {
       case 'panelBg': return getHostZeroLevelBg(isLight);
-      case 'ringUsed': return isLight ? '#18181b' : '#e6e6eb';
+      case 'ringUsed': return isLight ? '#0284c7' : '#38bdf8';
       case 'ringTrack': return isLight ? '#b8b8c2' : '#52525b';
       case 'contextText': return isLight ? '#18181b' : '#ececef';
       case 'speedText': return isLight ? '#0284c7' : '#38bdf8';

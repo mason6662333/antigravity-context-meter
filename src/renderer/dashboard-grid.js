@@ -588,6 +588,23 @@ function aabbOverlaps(a, b, gap = 0) {
 }
 
 
+const COCKPIT_NARROW_PRIMARY_IDS = new Set([
+  'overview-kpi',
+  'token-breakdown',
+  'timing-speed',
+  'trend-pulse'
+]);
+
+function syncNarrowDetailsBarUi() {
+  const toggleBtn = el('btn-ctx-narrow-details-toggle');
+  const lbl = el('ctx-narrow-details-label');
+  const expanded = Boolean(state.narrowDetailsExpanded);
+  if (toggleBtn) toggleBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  if (lbl) {
+    lbl.textContent = expanded ? t('session.narrow.collapseDetails') : t('session.narrow.expandDetails');
+  }
+}
+
 function applyCockpitLayoutToDom({ renderManager = true } = {}) {
   const layout = getCockpitLayout();
   const grid = el('ctx-bento-grid');
@@ -608,6 +625,8 @@ function applyCockpitLayoutToDom({ renderManager = true } = {}) {
       && grid.getAttribute?.('data-layout-engine') === 'skyline') return layout;
 
   const metrics = measureCockpitGrid(grid);
+  const narrowCollapsed = resolveCockpitWidthTier() === 'narrow' && !state.narrowDetailsExpanded;
+  syncNarrowDetailsBarUi();
   const cardsById = new Map();
   Array.from(grid.children || []).forEach(node => {
     const wId = node.getAttribute?.('data-widget-id');
@@ -626,8 +645,9 @@ function applyCockpitLayoutToDom({ renderManager = true } = {}) {
       else grid.appendChild?.(card);
     }
 
-    card.hidden = !cfg.visible;
-    card.style.display = cfg.visible ? '' : 'none';
+    const effectiveVisible = Boolean(cfg.visible) && (!narrowCollapsed || COCKPIT_NARROW_PRIMARY_IDS.has(cfg.id));
+    card.hidden = !effectiveVisible;
+    card.style.display = effectiveVisible ? '' : 'none';
     card.setAttribute?.('data-span', String(cfg.span));
     card.setAttribute?.('data-height-mode', cfg.height);
     card.classList?.remove?.('is-height-compact', 'is-height-standard', 'is-height-expanded');
@@ -644,7 +664,7 @@ function applyCockpitLayoutToDom({ renderManager = true } = {}) {
       heightBtn.textContent = t(`session.widget.height.${cfg.height}`);
       heightBtn.title = t('session.widget.heightTitle');
     }
-    if (cfg.visible) packItems.push({ cfg, card, fixedHeight });
+    if (effectiveVisible) packItems.push({ cfg, card, fixedHeight });
   }
 
   applySkylineLayout(grid, packItems, metrics);
@@ -858,6 +878,10 @@ function toggleCockpitWidgetVisibility(widgetId, forceVisible = null) {
 
 function revealAndScrollToCockpitWidget(widgetId, { flash = true } = {}) {
   if (!COCKPIT_VALID_WIDGET_IDS.has(widgetId)) return null;
+  if (resolveCockpitWidthTier() === 'narrow' && !COCKPIT_NARROW_PRIMARY_IDS.has(widgetId) && !state.narrowDetailsExpanded) {
+    state.narrowDetailsExpanded = true;
+    applyCockpitLayoutToDom({ renderManager: false });
+  }
   const cur = getCockpitLayout();
   const target = cur.widgets.find(w => w.id === widgetId);
   if (target && !target.visible) {

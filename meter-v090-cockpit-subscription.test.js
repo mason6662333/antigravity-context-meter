@@ -588,7 +588,7 @@ test('v0.9.0 模块三: 六大深度分析模块与热力图选日联动', async
   const m3 = api.getModule3WidgetsStateForTest();
   assert.ok(m3.traceRows >= 3, '执行轨迹流必须渲染节点');
   assert.ok(m3.traceGanttBars >= 3, '执行轨迹 5 泳道甘特必须渲染条块');
-  assert.equal(m3.kpiPills.length, 6, '总览底部 6 枚 KPI 联动胶囊齐备');
+  assert.equal(m3.kpiPills.length, 5, '总览底部仅渲染非零 KPI 联动胶囊，过滤零值噪音');
   assert.ok(m3.tokenDonutSegs >= 2, 'Token 构成环形图必须渲染');
   assert.equal(m3.fileRadarRows, 1, '文件变更雷达必须渲染');
   assert.equal(m3.cmdAuditRows, 1, '命令审计流必须渲染');
@@ -767,17 +767,17 @@ test('v0.9.0 阶段 2: 会话总览状态行 data-usage-tier 6 档按档变色�
   assert.equal(summaryEl.textContent, '—');
   h.elements.get('csb-group-context').click();
 
-  // 2. 覆盖全部 10 个百分比节点及其档位映射
+  // 2. 覆盖全部百分比节点及其档位映射（<=50% safe 天青蓝 / 50-80% warn 琥珀橙 / >80% danger 珊瑚红 / >=100% full）
   const cases = [
     { used: 0, limit: 1000, expectedTier: 'safe', expectedPct: '0%' },
     { used: 59, limit: 1000, expectedTier: 'safe', expectedPct: '6%' },
     { used: 490, limit: 1000, expectedTier: 'safe', expectedPct: '49%' },
-    { used: 500, limit: 1000, expectedTier: 'moderate', expectedPct: '50%' },
-    { used: 620, limit: 1000, expectedTier: 'moderate', expectedPct: '62%' },
-    { used: 740, limit: 1000, expectedTier: 'moderate', expectedPct: '74%' },
+    { used: 500, limit: 1000, expectedTier: 'safe', expectedPct: '50%' },
+    { used: 510, limit: 1000, expectedTier: 'warn', expectedPct: '51%' },
+    { used: 620, limit: 1000, expectedTier: 'warn', expectedPct: '62%' },
     { used: 750, limit: 1000, expectedTier: 'warn', expectedPct: '75%' },
     { used: 800, limit: 1000, expectedTier: 'warn', expectedPct: '80%' },
-    { used: 890, limit: 1000, expectedTier: 'warn', expectedPct: '89%' },
+    { used: 810, limit: 1000, expectedTier: 'danger', expectedPct: '81%' },
     { used: 900, limit: 1000, expectedTier: 'danger', expectedPct: '90%' },
     { used: 940, limit: 1000, expectedTier: 'danger', expectedPct: '94%' },
     { used: 1000, limit: 1000, expectedTier: 'full', expectedPct: '100%' },
@@ -798,11 +798,11 @@ test('v0.9.0 阶段 2: 会话总览状态行 data-usage-tier 6 档按档变色�
     );
   }
 
-  // 3. 自定义阈值联动: 自定义警告线设为 50%，危急线设为 80%
-  api.setCustomThresholdsForTest({ warning: 50, critical: 80 });
-  api.setContextLatestForTest({ actual: 550, budget: 1000, percent: 55 });
-  assert.equal(summaryEl.getAttribute('data-usage-tier'), 'warn', '自定义 50% 警告线生效后 55% 应当属于 warn 档');
-  api.setCustomThresholdsForTest({ warning: 75, critical: 90 }); // 恢复默认
+  // 3. 自定义阈值联动: 自定义警告线设为 60%，危急线设为 85%
+  api.setCustomThresholdsForTest({ warning: 60, critical: 85 });
+  api.setContextLatestForTest({ actual: 650, budget: 1000, percent: 65 });
+  assert.equal(summaryEl.getAttribute('data-usage-tier'), 'warn', '自定义 60% 警告线生效后 65% 应当属于 warn 档');
+  api.setCustomThresholdsForTest({ warning: 50, critical: 80 }); // 恢复默认
 
   // 4. 超限状态 100% 对应的三语词条严格零括号
   api.setContextLatestForTest({ actual: 1200, budget: 1000, percent: 100, exceeded: true });
